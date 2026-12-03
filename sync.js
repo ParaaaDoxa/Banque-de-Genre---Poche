@@ -12,14 +12,14 @@ let tokenClient=null,busy=false,again=false,timer=null,state='';
 function token(){try{const t=JSON.parse(ls.get(TK)||'null');return t&&t.exp>Date.now()+60e3?t.t:null}catch(e){return null}}
 function loadGis(){return new Promise((ok,ko)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();
   const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>ok();s.onerror=()=>ko(new Error('gis'));document.head.appendChild(s)})}
-async function login(){ /* à appeler depuis un toucher (la fenêtre Google s'ouvre) */
-  await loadGis();
-  return new Promise((ok,ko)=>{
-    tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
-      callback:r=>{if(r&&r.access_token){ls.set(TK,JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));ls.set(ON,'1');ok(r.access_token)}else ko(new Error('refus'))},
-      error_callback:()=>ko(new Error('fermé'))});
-    tokenClient.requestAccessToken({prompt:ls.get(ON)?'':'consent'});
-  });
+/* Le module Google est préparé à l'avance : au toucher, la fenêtre doit s'ouvrir tout de suite,
+   sinon Chrome la bloque sans rien dire. */
+let pending=null;
+function prepare(){return loadGis().then(()=>{if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
+  callback:r=>{const p=pending;pending=null;if(r&&r.access_token){ls.set(TK,JSON.stringify({t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000}));ls.set(ON,'1');p&&p.ok()}else p&&p.ko()},
+  error_callback:()=>{const p=pending;pending=null;p&&p.ko()}})})}
+function login(){ /* synchrone jusqu'à l'ouverture de la fenêtre */
+  return new Promise((ok,ko)=>{pending={ok,ko};tokenClient.requestAccessToken({prompt:ls.get(ON)?'':'consent'})});
 }
 async function api(url,opt={}){
   const t=token();if(!t){const e=new Error('auth');e.auth=true;throw e}
@@ -61,20 +61,22 @@ async function sync(){
 function soon(ms=2500){clearTimeout(timer);timer=setTimeout(sync,ms)}
 function ago(){const l=+ls.get(LAST);if(!l)return '';const m=Math.round((Date.now()-l)/6e4);return m<1?'à l\'instant':m<60?'il y a '+m+' min':'il y a '+Math.round(m/60)+' h'}
 const TXT={off:'☁ Synchro Drive : se connecter à Google',auth:'↻ Synchro en pause : toucher pour reconnecter',offline:'◌ Hors ligne : synchro au retour du réseau',
-  busy:'↻ Synchro en cours…',err:'✕ Synchro échouée : toucher pour réessayer'};
+  busy:'↻ Synchro en cours…',wait:'◌ Préparation de Google…',ready:'☁ Prêt : touche encore pour te connecter',err:'✕ Synchro échouée : toucher pour réessayer'};
 function show(s){state=s;const b=document.getElementById('bSync');if(!b)return;
-  b.textContent=s==='ok'?'✓ Synchro Drive '+ago():TXT[s]||'';b.setAttribute('aria-busy',s==='busy')}
-async function tap(){
-  if(state==='busy')return;
-  if(state==='off'||state==='auth'||!token()){try{await login()}catch(e){show(ls.get(ON)?'auth':'off');return}}
-  sync();
+  b.textContent=s==='ok'?'✓ Synchro Drive '+ago():TXT[s]||'';b.setAttribute('aria-busy',s==='busy'||s==='wait');b.classList.toggle('act',['off','auth','err','ready'].includes(s))}
+function tap(){
+  if(state==='busy'||state==='wait')return;
+  if(token()&&state!=='off'){sync();return}
+  if(!navigator.onLine){show('offline');return}
+  if(!tokenClient){show('wait');prepare().then(()=>show('ready')).catch(()=>show('err'));return}
+  login().then(sync,()=>show(ls.get(ON)?'auth':'off'));
 }
 function logout(){const t=token();ls.set(TK,null);ls.set(ON,null);ls.set(LAST,null);
   if(t&&window.google&&google.accounts)try{google.accounts.oauth2.revoke(t)}catch(e){}show('off')}
 
 window.PocheSync={sync,tap,logout,changed:()=>{if(ls.get(ON))soon()}};
-document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('bSync');if(b)b.onclick=tap;show(ls.get(ON)?(token()?'ok':'auth'):'off');sync()});
-window.addEventListener('online',()=>soon(500));
+document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('bSync');if(b)b.onclick=tap;show(ls.get(ON)?(token()?'ok':'auth'):'off');sync();if(navigator.onLine)prepare().catch(()=>{})});
+window.addEventListener('online',()=>{soon(500);prepare().catch(()=>{})});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')soon(500)});
 setInterval(()=>{if(state==='ok')show('ok')},60e3);
 })();
