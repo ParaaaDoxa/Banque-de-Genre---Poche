@@ -3,9 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Banque de Genres – Poche</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<title>Poche</title>
+<meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/inter.woff2) format('woff2')}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/space-grotesk.woff2) format('woff2')}
+</style>
 <style>
 /* VOICE: outil de poche nocturne, direct, zéro friction
    IDEA: une boîte à rythmes de poche qui tient la grille pendant que Léo joue
@@ -760,6 +767,9 @@ dl=window.PocheDL;db=window.PocheStore;ddb=db.collection('defis');
 ddb.onSnapshot(s=>setMy(s.docs.map(d=>Object.assign({id:d.id},d.data()))));
 db.collection('ideas').onSnapshot(s=>{ideas=s.docs.map(d=>Object.assign({id:d.id},d.data()));list()});
 }
+</script>
+<script>
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
