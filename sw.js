@@ -1,6 +1,6 @@
 /* Poche : fonctionne hors ligne. Changer VERSION à chaque mise à jour publiée. */
-const VERSION='poche-v2.7.0';
-const SHELL=['./','index.html','manifest.webmanifest','fonts/inter.woff2','fonts/space-grotesk.woff2','icons/icon-192.png','icons/icon-512.png'];
+const VERSION='poche-v2.8.0';
+const SHELL=['./','index.html','sync.js','manifest.webmanifest','fonts/inter.woff2','fonts/space-grotesk.woff2','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
