@@ -110,8 +110,23 @@ ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
 #st{min-height:24px;text-align:center;font-weight:600;margin-top:8px}
 .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:4px}
 .ghost{font-weight:600;min-height:54px}
+#jtabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -6px 12px;padding:6px;background:rgba(11,15,26,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+#jtabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;padding:4px 2px;font-size:22px;line-height:1;border-radius:12px}
+#jtabs button span{font-size:12px;font-weight:600}
+#jtabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#jam [data-t]{display:none}
+#jam[data-t="inst"] [data-t="inst"],#jam[data-t="grille"] [data-t="grille"],#jam[data-t="loop"] [data-t="loop"],#jam[data-t="rec"] [data-t="rec"],#jam[data-t="cons"] [data-t="cons"]{display:block}
+#jam[data-t="grille"] .actions[data-t="grille"],#jam[data-t="grille"] .chk[data-t="grille"]{display:grid}
+.hd{cursor:default}
+.ipick{display:grid;gap:10px;margin-top:8px}
+.ipick .tg{display:flex;align-items:center;gap:12px;min-height:72px;font-size:20px;text-align:left;padding:0 16px}
+.ipick .tg b{font-size:30px}
+.ipick .tg[aria-pressed="true"]{border:2px solid var(--cy)}
+.ipick .tg i{margin-left:auto;font-style:normal;font-weight:700}
 </style>
-<main id="v-jam"><div id="jam"></div></main>
+<main id="v-jam"><div id="jtabs" role="tablist" aria-label="Mini-applis">
+<button role="tab" data-j="inst">🎻<span>Instruments</span></button><button role="tab" data-j="grille">🎼<span>Grille</span></button><button role="tab" data-j="loop">🔁<span>Boucle</span></button><button role="tab" data-j="rec">🎙<span>Prise</span></button><button role="tab" data-j="cons">★<span>Défi</span></button>
+</div><div id="jam" data-t="inst"></div></main>
 
 <style>
 .top{display:flex;gap:8px;align-items:center;margin-bottom:12px}
@@ -258,7 +273,7 @@ const PAT={jungle:{k:'x.........x.....',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.
  ukg:{k:'x.........x.....',s:'....x.......x...',h:'..x...x...x...x.',n:'2-step'},
  tekno:{k:'x...x...x...x...',s:'................',h:'..x...x...x...x.',n:'kick droit'},
  amb:{k:'x...............',s:'................',h:'................',n:'pulsation douce'}};
-const INSTN={uku:'Ukulélé',op1:'OP-1',vln:'Violon'};
+const INSTN={uku:'Ukulélé',op1:'OP-1',vln:'Violon'},IEMO={uku:'🪕',op1:'🎹',vln:'🎻'};
 const CONS=[
  {i:'all',t:'Trois accords, pas un de plus',h:'Retire des tuiles (✕ Retirer) jusqu\'à 3 accords et tiens tout le jam dessus.'},
  {i:'all',t:'Le rythme d\'abord',h:'Coche ☑ Rythme. Pendant 2 tours, joue seulement des coups sans notes précises, puis ajoute les notes.'},
@@ -358,24 +373,30 @@ const G=()=>GENRES[S.g]||GENRES[0];
 let sel=-1,stTxt='',wakeTxt='';
 
 function lockBtn(k){return `<button class="lock" data-a="lock" data-k="${k}" aria-pressed="${!!S.lock[k]}">${S.lock[k]?'🔒 gardé':'🔓'}</button>`}
-const sh=k=>S.open[k]?'':' shut';
-function hd(k,l,sum){const o=!!S.open[k];return `<button class="hd" data-a="fold" data-s="${k}" aria-expanded="${o}"><span class="hl">${o?'▾':'▸'} ${l}</span><span class="hs">${sum}</span></button>`}
+const sh=k=>'',JT={genre:'grille',bpm:'grille',key:'grille',prog:'grille',jsur:'grille',loop:'loop',rec:'rec',cons:'cons'};
+function hd(k,l,sum){return `<div class="hd" data-s="${k}"><span class="hl">${l}</span><span class="hs">${sum}</span></div>`}
+/* onglets mini-applis : on démarre toujours sur Instruments */
+let jt='inst';
+function jtab(t){jt=t;$('jam').dataset.t=t;document.querySelectorAll('#jtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.j===t));window.scrollTo(0,0)}
 function renderJam(){
   const g=G(),chs=S.seq.map(c=>chord(S.key,S.mode,c));
   const lenTxt=l=>l===.5?'½ mes.':l+' mes.';
-  let h=`<section class="cell${S.lock.genre?' on':''}${sh('genre')}">${hd('genre','Genre',esc(g.n))}<div class="lab">Tempo type ${g.b[0]}–${g.b[1]}</div>
+  let h=`<section data-t="inst" class="cell">${hd('inst','🎻 Avec quoi tu joues ?','Choisis d\'abord tes instruments')}
+   <div class="ipick">${Object.keys(INSTN).map(k=>`<button class="tg" data-a="inst" data-k="${k}" aria-pressed="${!!S.inst[k]}"><b>${IEMO[k]}</b>${INSTN[k]}<i>${S.inst[k]?'☑':'☐'}</i></button>`).join('')}</div>
+   <button class="primary" data-a="jt" data-v="grille" style="margin-top:12px">Continuer → 🎼 Grille</button></section>
+  <section data-t="${JT.genre}" class="cell${S.lock.genre?' on':''}">${hd('genre','Genre',esc(g.n))}<div class="lab">Tempo type ${g.b[0]}–${g.b[1]}</div>
    <select id="sGenre" aria-label="Genre">${GENRES.map((x,i)=>`<option value="${i}"${i===S.g?' selected':''}>${x.n}</option>`).join('')}</select>${lockBtn('genre')}</section>
-  <section class="cell${S.lock.bpm?' on':''}${sh('bpm')}">${hd('bpm','Tempo',S.bpm+' BPM'+(S.half?' · ½ tempo':''))}
+  <section data-t="${JT.bpm}" class="cell${S.lock.bpm?' on':''}">${hd('bpm','Tempo',S.bpm+' BPM'+(S.half?' · ½ tempo':''))}
    <div class="row tempo"><button data-a="bpm" data-v="-5">−5</button><button data-a="bpm" data-v="-1">−1</button><div class="val">${S.bpm}</div><button data-a="bpm" data-v="1">+1</button><button data-a="bpm" data-v="5">+5</button></div>
    <div class="row"><button class="tg" data-a="half" aria-pressed="${S.half}" style="flex:1">${S.half?'☑':'☐'} ½ tempo${S.half?' · jeu à '+Math.round(S.bpm/2):''}</button></div>${lockBtn('bpm')}</section>
-  <section class="cell${S.lock.key?' on':''}${sh('key')}">${hd('key','Tonalité',FR[S.key]+' '+MODES[S.mode].n+' · '+NOTES[S.key])}<div class="lab">Cercle des quintes · voisines en pointillés = tonalités proches</div>
+  <section data-t="${JT.key}" class="cell${S.lock.key?' on':''}">${hd('key','Tonalité',FR[S.key]+' '+MODES[S.mode].n+' · '+NOTES[S.key])}<div class="lab">Cercle des quintes · voisines en pointillés = tonalités proches</div>
    <div class="wheel">${FIFTHS.map((k,i)=>{const a=i/12*2*Math.PI,ds=Math.min((i-FIFTHS.indexOf(S.key)+12)%12,(FIFTHS.indexOf(S.key)-i+12)%12);
      return `<button class="k${k===S.key?' cur':ds===1?' nb':''}" data-a="key" data-v="${k}" aria-pressed="${k===S.key}" style="left:${(50+40*Math.sin(a)).toFixed(2)}%;top:${(50-40*Math.cos(a)).toFixed(2)}%">${NOTES[k]}<small>${FR[k]}</small></button>`}).join('')}
     <div class="ctr"><b>${FR[S.key]}</b><span>${NOTES[S.key]} ${MODES[S.mode].n}</span><small>${esc(relTxt())}</small></div></div>
    <div class="row"><button data-a="semi" data-v="-1" style="flex:1">↓ ½ ton toute la grille</button><button data-a="semi" data-v="1" style="flex:1">↑ ½ ton toute la grille</button></div>
    <div class="lab">Mode · couleur</div>
    <div class="modes">${Object.keys(MODES).map(m=>`<button class="tg" data-a="mode" data-v="${m}" aria-pressed="${m===S.mode}"><b>${MODES[m].n}</b>${MODES[m].c}</button>`).join('')}</div>${lockBtn('key')}</section>
-  <section class="cell${S.lock.prog?' on':''}${sh('prog')}">${hd('prog','Accords · '+S.seq.length+'/8',esc(chs.map(x=>x.name).join(' – ')))}<div class="lab">Touche une tuile = écouter et modifier</div>
+  <section data-t="${JT.prog}" class="cell${S.lock.prog?' on':''}">${hd('prog','Accords · '+S.seq.length+'/8',esc(chs.map(x=>x.name).join(' – ')))}<div class="lab">Touche une tuile = écouter et modifier</div>
    <div class="chords">${chs.map((x,i)=>`<button class="ch${i===sel?' sel':''}" data-a="ch" data-i="${i}"><b>${esc(x.name)}</b><small>${esc(x.rn)}</small><small>${x.pcs.map(p=>NOTES[p]).join(' ')}</small><small>${lenTxt(S.seq[i].len)}</small></button>`).join('')}</div>`;
   if(sel>=0&&S.seq[sel]){
     const c=S.seq[sel],cc=chord(S.key,S.mode,c),K=cc.key,M=cc.mode;
@@ -393,7 +414,7 @@ function renderJam(){
       return `<button data-a="mod" data-v="${j}">${t.l}<br><b>${NOTES[t.k]} ${MODES[t.m].n}</b> · ${esc(v.name)} → ${esc(n.name)}${t.pv?'<br><small>pivot commun : '+esc(t.pv)+'</small>':''}</button>`}).join('')}</div>`:'');
   }
   h+=`<div class="row"><button data-a="reset" style="flex:1">↺ Réinitialiser les accords</button></div>`+lockBtn('prog')+`</section>
-  <section class="cell${sh('loop')}">${hd('loop','Boucle',play?'▶ en cours':TIMBRES[S.timbre]+(S.drums?' · rythme':'')+(S.metro?' · métronome':''))}
+  <section data-t="${JT.loop}" class="cell">${hd('loop','Boucle',play?'▶ en cours':TIMBRES[S.timbre]+(S.drums?' · rythme':'')+(S.metro?' · métronome':''))}
    <button class="primary${play?' stop':''}" data-a="play" style="margin-top:8px">${play?'■ Stop':'▶ Jouer la boucle'}</button>
    <div id="st" aria-live="polite">${esc(stTxt)}</div>
    <select id="sTb" aria-label="Timbre">${Object.keys(TIMBRES).map(k=>`<option value="${k}"${k===S.timbre?' selected':''}>Timbre : ${TIMBRES[k]}${k===g.tb?' (défaut '+esc(g.n)+')':''}</option>`).join('')}</select>
@@ -401,14 +422,13 @@ function renderJam(){
    <div class="row"><button class="tg" data-a="metro" aria-pressed="${S.metro}" style="flex:1">${S.metro?'☑':'☐'} Métronome</button><button class="tg" data-a="drums" aria-pressed="${S.drums}" style="flex:1">${S.drums?'☑':'☐'} Rythme ${PAT[g.p].n}</button></div>
    <div class="row tempo"><span class="lab" style="padding:0;flex:1">♩ Volume du métronome et du décompte</span><button data-a="mvol" data-v="-1" aria-label="Baisser le métronome">−</button><div class="val" style="font-size:20px;flex:0 0 64px">${Math.round((S.mvol??.3)*100)} %</div><button data-a="mvol" data-v="1" aria-label="Monter le métronome">+</button></div>
    <div class="small" id="wk" style="margin-top:6px">${esc(wakeTxt)}</div></section>
-  <section class="cell${sh('inst')}">${hd('inst','Je joue sur',Object.keys(INSTN).filter(k=>S.inst[k]).map(k=>INSTN[k]).join(', ')||'aucun instrument')}
-   <div class="chk">${Object.keys(INSTN).map(k=>`<button class="tg" data-a="inst" data-k="${k}" aria-pressed="${!!S.inst[k]}">${S.inst[k]?'☑':'☐'} ${INSTN[k]}</button>`).join('')}</div>
+  <section data-t="grille" class="cell">${hd('jsur','Je joue sur',Object.keys(INSTN).filter(k=>S.inst[k]).map(k=>INSTN[k]).join(', ')||'aucun instrument')}
    <div id="instp"></div></section>
   ${recHtml()}
-  <section class="cell${sh('cons')}">${hd('cons','★ Défi',curCons()?esc(curCons().t):'aucun')}${consHtml()}</section>
-  <div class="lab" style="padding-right:0">🎲 Tirage des réglages non verrouillés</div>
-  <div class="chk" style="margin-bottom:8px">${['◌ sûr','≈ entre-deux','✦ surprenant'].map((l,v)=>`<button class="tg" data-a="surp" data-v="${v}" aria-pressed="${S.surp===v}">${l}</button>`).join('')}</div>
-  <div class="actions"><button class="ghost" data-a="roll">🎲 Tirer le reste</button><button class="ghost" data-a="keep">💾 Garder</button></div>`;
+  <section data-t="${JT.cons}" class="cell">${hd('cons','★ Défi',curCons()?esc(curCons().t):'aucun')}${consHtml()}</section>
+  <div data-t="grille" class="lab" style="padding-right:0">🎲 Tirage des réglages non verrouillés</div>
+  <div data-t="grille" class="chk" style="margin-bottom:8px">${['◌ sûr','≈ entre-deux','✦ surprenant'].map((l,v)=>`<button class="tg" data-a="surp" data-v="${v}" aria-pressed="${S.surp===v}">${l}</button>`).join('')}</div>
+  <div data-t="grille" class="actions"><button class="ghost" data-a="roll">🎲 Tirer le reste</button><button class="ghost" data-a="keep">💾 Garder</button></div>`;
   $('jam').innerHTML=h;
   const np=$('nP');np.textContent=play?'■ Stop':'▶ Boucle';np.classList.toggle('stop',play);
   renderInst();
@@ -655,6 +675,7 @@ $('jam').addEventListener('click',e=>{
   else if(a==='pload'){const e=UBANK[+b.dataset.i];if(!e)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='✓ Confirmer : remplace ta grille';return}
     S.mode=e.m;S.seq=ubSeq(e);sel=-1;toast('↺ '+e.n+' chargée dans le jam')}
   else if(a==='mvol')S.mvol=clamp(Math.round(((S.mvol??.3)+ +b.dataset.v*.1)*10)/10,0,1);
+  else if(a==='jt'){jtab(b.dataset.v);return}
   else if(a==='fold'){S.open=S.open||{};S.open[b.dataset.s]=!S.open[b.dataset.s]}
   else if(a==='inst'){const k=b.dataset.k;S.inst[k]=!S.inst[k];if(S.cons&&!curCons())newCons()}
   else if(a==='cno')S.cons='';
@@ -847,7 +868,7 @@ function replay(x){
   if(+x.bpm)S.bpm=clamp(Math.round(+x.bpm),40,220);
   const sq=x.seq.filter(c=>c&&Number.isInteger(c.d)).slice(0,8).map(cl);
   if(sq.length>=2)S.seq=sq;
-  sel=-1;save();renderJam();tab('t');
+  sel=-1;save();renderJam();tab('t');jtab('grille');
 }
 $('qS').addEventListener('input',e=>{CF.q=e.target.value.trim();list()});
 ['fG','fK','fT','fS'].forEach(id=>$(id).addEventListener('change',e=>{CF[{fG:'g',fK:'k',fT:'t',fS:'s'}[id]]=e.target.value;list()}));
@@ -877,14 +898,14 @@ $('list').addEventListener('click',e=>{
   if(a==='ed')open(Object.assign({},x));
   if(a==='cp'){navigator.clipboard?.writeText(asText(x)).then(()=>{b.textContent='Copié ✓'},()=>{b.textContent='Copie refusée'})}
   if(a==='del'){const tk=takesOf(x);if(b.dataset.c){del(id);if(as)tk.forEach(t=>as.delete(t.id).catch(()=>{}))}else{b.dataset.c=1;b.textContent=tk.length?'Confirmer ? (efface aussi '+tk.length+' prise'+(tk.length>1?'s':'')+')':'Confirmer ?'}}
-  if(a==='rec'){replay(x);recTarget=x.id;S.recSync=true;S.open.rec=true;save();renderJam();setTimeout(()=>{const s=document.querySelector('[data-s="rec"]');if(s)s.scrollIntoView({block:'start'})},60)}
+  if(a==='rec'){replay(x);recTarget=x.id;S.recSync=true;S.open.rec=true;save();renderJam();jtab('rec')}
   if(a==='pack')savePack(x,b);
   const tid=b.dataset.t,tk=tid&&takesOf(x).find(t=>t.id===tid),ti=tk?takesOf(x).indexOf(tk):-1;if(!tk)return;
   if(a==='tplay')playTake(tk,b);
   if(a==='twav')saveWav(tk,b,x,ti);
   if(a==='ttune'){if(pend){toast('◌ Garde ou jette d\'abord la prise en attente dans le Jam');return}
     if(play)stop();replay(x);S.half=!!x.half;tune={xid:x.id,t:Object.assign({},tk,{bpm:tk.bpm||Math.round(x.half?x.bpm/2:x.bpm)})};recMsg('');
-    S.open.rec=true;save();renderJam();setTimeout(()=>{const s=document.querySelector('[data-s="rec"]');if(s)s.scrollIntoView({block:'start'})},60)}
+    S.open.rec=true;save();renderJam();jtab('rec')}
   if(a==='tdel'){if(!b.dataset.c){b.dataset.c=1;b.textContent='Effacer la prise ?';return}
     b.disabled=true;(as?as.delete(tk.id):Promise.resolve()).catch(()=>{}).then(()=>put(Object.assign({},x,{takes:takesOf(x).filter(t=>t.id!==tid)})))}
 });
@@ -945,7 +966,7 @@ function tuneHtml(o,kept){
 }
 function recHtml(){
   const ri=S.recInst==='uku'?'uku':'vln',sync=S.recSync!==false;
-  let h=`<section class="cell recp${sh('rec')}">${hd('rec','🎙 Prise · violon, ukulélé',rec?'● enregistrement en cours':pend?'◌ prise à garder ou jeter':tune?'⌖ calage d\'une prise':RINST[ri]+' '+INSTN[ri]+(micBlocked?' · dictaphone + clap':sync?' · calée sur la boucle':' · libre'))}`;
+  let h=`<section data-t="${JT.rec}" class="cell recp">${hd('rec','🎙 Prise · violon, ukulélé',rec?'● enregistrement en cours':pend?'◌ prise à garder ou jeter':tune?'⌖ calage d\'une prise':RINST[ri]+' '+INSTN[ri]+(micBlocked?' · dictaphone + clap':sync?' · calée sur la boucle':' · libre'))}`;
   if(rec)h+=`<button class="primary rec on" data-a="rstop" style="margin-top:8px">■ Arrêter la prise · <span id="recT">${fmt((performance.now()-rec.t0)/1000)}</span></button>`;
   else if(pend){
     const opts=ideas.slice().sort((a,b)=>b.created-a.created).slice(0,40);
@@ -1102,7 +1123,8 @@ $('tTodo').onclick=()=>{filt='todo';$('tTodo').classList.add('sel');$('tAll').cl
 $('tAll').onclick=()=>{filt='all';$('tAll').classList.add('sel');$('tTodo').classList.remove('sel');list()};
 
 if(resumed)$('sub').textContent='↺ Reprise de ta dernière session.';
-renderJam();list();
+renderJam();jtab('inst');list();
+document.querySelectorAll('#jtabs button').forEach(b=>b.onclick=()=>jtab(b.dataset.j));
 /* import / sauvegarde */
 function fromBank(o){
   if(!o||o.format!=='poche-idee')return null;
