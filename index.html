@@ -4,14 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Poche</title>
-<meta name="theme-color" content="#0b0f1a">
+<meta name="theme-color" content="#1E1E1E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/inter.woff2) format('woff2')}
-@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/space-grotesk.woff2) format('woff2')}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"IBM Plex Sans";font-weight:700;font-display:swap;src:url(fonts/ibm-plex-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:"IBM Plex Mono";font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"IBM Plex Mono";font-weight:600 700;font-display:swap;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Syne;font-weight:700;font-display:swap;src:url(fonts/syne-latin-700-normal.woff2) format('woff2')}
 </style>
 <style>
 /* VOICE: outil de poche nocturne, direct, zéro friction
@@ -19,10 +23,13 @@
    PICTURE: la suite d'accords elle-même, grandes tuiles, la tuile jouée s'allume
    COLOUR+TYPE: Nuit électrique : fond nuit, cyan = action, blanc = info, orange = à reprendre (toujours avec symbole)
    LAYOUT: une colonne, réglages manuels en haut, boucle en dessous, 2 onglets en bas */
-:root{color-scheme:dark;--bg:#0b0f1a;--card:#141b2b;--line:#26324a;--ink:#f2f5fa;--dim:#9aa6bd;--cy:#3fe0f0;--or:#ff9d3c;--rd:#ff5a6e}
+:root{color-scheme:dark;--bg:#1E1E1E;--card:#2B2B2B;--deep:#242424;--line:#3E3E3E;--ink:#F0F0F0;--dim:#A8A8A8;--cy:#5CC8E8;--on-ac:#151515;--or:#FF9D3C;--rd:#FF5A6E;--mono:"IBM Plex Mono",ui-monospace,monospace}
+/* app 1.0 : accent selon le genre du jam (même table que la Banque) */
+:root[data-genre="jungle"]{--cy:#FF9F1C}:root[data-genre="lofi"]{--cy:#E7B07A}:root[data-genre="techno"]{--cy:#5CC8E8}:root[data-genre="basse"]{--cy:#C38BFF}:root[data-genre="ambient"]{--cy:#9FD6B8}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px;-webkit-tap-highlight-color:transparent}
-h1,h2,.big{font-family:"Space Grotesk",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px;-webkit-tap-highlight-color:transparent}
+h1{font-family:Syne,"IBM Plex Sans",sans-serif}h2,.big{font-family:"IBM Plex Sans",system-ui,sans-serif;font-weight:600}
+.val,#recT,.ch small{font-family:var(--mono)}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
@@ -35,12 +42,13 @@ button:disabled{opacity:.35}
 
 <style>
 header{padding:20px 18px 6px;max-width:560px;margin:auto}
-header h1{margin:0;font-size:30px;line-height:1.05}
+header h1{margin:0;font-size:30px;line-height:1.05;display:flex;align-items:baseline;gap:10px}
+header .ver{font:600 13px var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
 header p{margin:4px 0 0;color:var(--dim);font-size:14px}
-#note{margin:10px 18px 0;max-width:524px;padding:10px 14px;border-radius:12px;background:#2a1d0d;color:#ffd6a8;font-size:14px}
+#note{margin:10px 18px 0;max-width:524px;padding:10px 14px;border-radius:12px;background:#3a2a17;color:#ffd6a8;font-size:14px}
 @media(min-width:560px){#note{margin-inline:auto}}
 </style>
-<header><h1>Poche</h1><p id="sub">Règle ta grille, lance la boucle, joue. Garde l'idée pour l'ordi.</p></header>
+<header><h1>Poche <span class="ver">app 1.0</span></h1><p id="sub" class="hide">Règle ta grille, lance la boucle, joue. Garde l'idée pour l'ordi.</p></header>
 <div id="note" class="hide"></div>
 
 <style>
@@ -48,35 +56,35 @@ main{max-width:560px;margin:auto;padding:14px 18px}
 .cell{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;margin-bottom:10px}
 .cell.on{border:2px solid var(--cy)}
 .lab{font-size:13px;color:var(--dim);padding-right:86px}
-.val{font-family:"Space Grotesk",sans-serif;font-size:30px;font-weight:700;line-height:1.1;text-align:center;flex:1}
+.val{font-family:"IBM Plex Sans",sans-serif;font-size:30px;font-weight:700;line-height:1.1;text-align:center;flex:1}
 .lock{position:absolute;top:6px;right:6px;min-height:36px;padding:0 10px;font-size:13px;border-radius:10px;background:transparent}
-.cell.on .lock{background:var(--cy);color:#00262b;border-color:var(--cy);font-weight:600}
-.cell select{width:100%;min-height:48px;border-radius:12px;background:#0f1626;border:1px solid var(--line);padding:0 10px;font-size:17px;margin-top:6px}
+.cell.on .lock{background:var(--cy);color:var(--on-ac);border-color:var(--cy);font-weight:600}
+.cell select{width:100%;min-height:48px;border-radius:12px;background:var(--deep);border:1px solid var(--line);padding:0 10px;font-size:17px;margin-top:6px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .tempo button{min-width:48px;padding:0 8px;font-weight:600}
 .small{font-size:13px;color:var(--dim);text-align:center}
 .tg[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .chords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
-.ch{min-height:78px;border-radius:14px;background:#0f1626;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 4px;gap:1px}
-.ch b{font-family:"Space Grotesk",sans-serif;font-size:21px;line-height:1.1}
+.ch{min-height:78px;border-radius:14px;background:var(--deep);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 4px;gap:1px}
+.ch b{font-family:"IBM Plex Sans",sans-serif;font-size:21px;line-height:1.1}
 .ch small{color:var(--dim);font-size:13px;line-height:1.2;text-align:center}
 .ch.sel{border:2px dashed var(--ink)}
-.ch.play{border:2px solid var(--cy);box-shadow:0 0 14px rgba(63,224,240,.45)}
+.ch.play{border:2px solid var(--cy);box-shadow:0 0 14px color-mix(in srgb,var(--cy) 45%,transparent)}
 .ch.play b::before{content:"▶ ";font-size:14px;color:var(--cy)}
-.wheel{position:relative;width:min(310px,100%);aspect-ratio:1;margin:6px auto 4px;border-radius:50%;background:radial-gradient(circle,#1b2540 0 30%,transparent 31%),radial-gradient(circle,transparent 58%,#0f1626 59% 71%,transparent 72%)}
-.wheel .k{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:17px;line-height:1}
-.wheel .k small{font-family:Inter,sans-serif;font-weight:400;font-size:11px;color:var(--dim);margin-top:2px}
+.wheel{position:relative;width:min(310px,100%);aspect-ratio:1;margin:6px auto 4px;border-radius:50%;background:radial-gradient(circle,#333333 0 30%,transparent 31%),radial-gradient(circle,transparent 58%,var(--deep) 59% 71%,transparent 72%)}
+.wheel .k{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"IBM Plex Sans",sans-serif;font-weight:700;font-size:17px;line-height:1}
+.wheel .k small{font-family:"IBM Plex Sans",sans-serif;font-weight:400;font-size:11px;color:var(--dim);margin-top:2px}
 .wheel .k.nb{border:2px dashed var(--dim)}
 .wheel .k.cur{background:var(--ink);color:var(--bg);border-color:var(--ink);transform:scale(1.12)}
 .wheel .k.cur small{color:var(--bg)}
 .ctr{position:absolute;inset:31%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
-.ctr b{font-family:"Space Grotesk",sans-serif;font-size:28px;line-height:1}
+.ctr b{font-family:"IBM Plex Sans",sans-serif;font-size:28px;line-height:1}
 .ctr span{font-size:14px}.ctr small{font-size:11px;color:var(--dim);line-height:1.2;margin-top:2px}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:6px}
 .modes button{text-align:left;padding:6px 12px;font-size:14px;line-height:1.3}
 .modes button b{display:block;font-size:16px}
-.ed{margin-top:10px;padding:10px;border-radius:14px;background:#0f1626;border:1px solid var(--line)}
+.ed{margin-top:10px;padding:10px;border-radius:14px;background:var(--deep);border:1px solid var(--line)}
 .ed .lab{padding-right:0;margin-top:6px}
 .degs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
 .degs button{padding:2px 4px;font-size:14px;line-height:1.2}
@@ -84,7 +92,7 @@ main{max-width:560px;margin:auto;padding:14px 18px}
 .sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .sug button{font-size:14px;padding:4px 10px;line-height:1.25;text-align:left}
 .hd{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:48px;margin:-4px 0 0;padding:2px 86px 2px 0;border:0;background:transparent;text-align:left;border-radius:10px}
-.hl{font:700 17px "Space Grotesk",sans-serif}.hs{font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hl{font:700 17px "IBM Plex Sans",sans-serif}.hs{font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .cell.shut{padding-bottom:8px}.cell.shut>:not(.hd):not(.lock){display:none!important}
 .my{display:grid;gap:8px}.my input,.my textarea,.my select{width:100%;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:0}
 .my textarea{min-height:70px;resize:vertical}.myl{display:flex;align-items:center;gap:8px}.myl span{flex:1}
@@ -92,7 +100,7 @@ main{max-width:560px;margin:auto;padding:14px 18px}
 .chk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .chk button{padding:0 6px;font-size:15px}
 .blk{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-.blk h3{margin:0 0 4px;font:700 17px "Space Grotesk",sans-serif}
+.blk h3{margin:0 0 4px;font:700 17px "IBM Plex Sans",sans-serif}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:6px}
 .scroll svg{display:block}
 .legend{font-size:13px;color:var(--dim);margin-top:4px}
@@ -101,16 +109,16 @@ main{max-width:560px;margin:auto;padding:14px 18px}
 .pill{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:15px}
 .pill.full{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;font-size:17px}
 ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
-.cons{font:700 19px/1.3 "Space Grotesk",sans-serif;margin-top:4px}
-.how{margin-top:6px;padding:8px 10px;border-radius:12px;background:#0f1626;font-size:15px}
+.cons{font:700 19px/1.3 "IBM Plex Sans",sans-serif;margin-top:4px}
+.how{margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--deep);font-size:15px}
 #toast{position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:532px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;font-weight:600;z-index:4}
 #toast button{background:var(--bg);color:var(--ink);border:0;min-height:40px}
-.primary{background:var(--cy);color:#00262b;border-color:var(--cy);font-weight:700;font-size:18px;min-height:60px;width:100%}
+.primary{background:var(--cy);color:var(--on-ac);border-color:var(--cy);font-weight:700;font-size:18px;min-height:60px;width:100%}
 .primary.stop{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #st{min-height:24px;text-align:center;font-weight:600;margin-top:8px}
 .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:4px}
 .ghost{font-weight:600;min-height:54px}
-#jtabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -6px 12px;padding:6px;background:rgba(11,15,26,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+#jtabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 -6px 12px;padding:6px;background:rgba(30,30,30,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 #jtabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;padding:4px 2px;font-size:22px;line-height:1;border-radius:12px}
 #jtabs button span{font-size:12px;font-weight:600}
 #jtabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -144,16 +152,16 @@ ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
 .cfilt{display:grid;gap:8px;margin-bottom:12px}
 .cfilt input,.cfilt select{width:100%;min-height:46px;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px}
 .fl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.grp{margin:16px 0 8px;font:700 17px "Space Grotesk",sans-serif;border-bottom:1px solid var(--line);padding-bottom:4px}
+.grp{margin:16px 0 8px;font:700 17px "IBM Plex Sans",sans-serif;border-bottom:1px solid var(--line);padding-bottom:4px}
 .tg2{display:inline-block;margin:6px 6px 0 0;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:14px;min-height:32px;background:transparent}
 .empty{color:var(--dim);text-align:center;padding:40px 10px}
-.take{margin-top:8px;padding:8px 10px;border-radius:12px;background:#0f1626;border:1px solid var(--line)}
+.take{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--deep);border:1px solid var(--line)}
 .take audio,.recp audio{display:block;width:100%;margin-top:6px;height:40px}
 .take .row button{min-height:38px}
 .primary.rec{background:var(--rd);border-color:var(--rd);color:#2a0007}
 .primary.rec.on{background:var(--bg);color:var(--ink);border:2px solid var(--rd);animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,90,110,.25)}}
-.recp select{width:100%;min-height:48px;border-radius:12px;background:#0f1626;border:1px solid var(--line);padding:0 10px;font-size:16px;margin-top:8px}
+.recp select{width:100%;min-height:48px;border-radius:12px;background:var(--deep);border:1px solid var(--line);padding:0 10px;font-size:16px;margin-top:8px}
 </style>
 <main id="v-carnet" class="hide">
   <div class="top">
@@ -184,15 +192,15 @@ ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(11,15,26,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(30,30,30,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
 nav button{min-height:52px;font-weight:600}
 nav .sel{background:var(--ink);color:var(--bg)}
-nav .np{background:var(--cy);color:#00262b;border-color:var(--cy);font-weight:700}
+nav .np{background:var(--cy);color:var(--on-ac);border-color:var(--cy);font-weight:700}
 nav .np.stop{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet form{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}
 .sheet h2{margin:0;font-size:22px}
-.sheet input,.sheet textarea,.sheet select{width:100%;font-size:16px;background:#0f1626;border:1px solid var(--line);border-radius:12px;padding:12px}
+.sheet input,.sheet textarea,.sheet select{width:100%;font-size:16px;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:12px}
 .sheet textarea{min-height:90px;resize:vertical}
 .recap{font-size:14px;color:var(--dim)}
 </style>
@@ -379,6 +387,7 @@ function hd(k,l,sum){return `<div class="hd" data-s="${k}"><span class="hl">${l}
 let jt='inst';
 function jtab(t){jt=t;$('jam').dataset.t=t;document.querySelectorAll('#jtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.j===t));window.scrollTo(0,0)}
 function renderJam(){
+  document.documentElement.dataset.genre=({jungle:'jungle',lofi:'lofi',ukg:'basse',tekno:'techno',amb:'ambient'})[G().p]||'techno';
   const g=G(),chs=S.seq.map(c=>chord(S.key,S.mode,c));
   const lenTxt=l=>l===.5?'½ mes.':l+' mes.';
   let h=`<section data-t="inst" class="cell">${hd('inst','🎻 Avec quoi tu joues ?','Choisis d\'abord tes instruments')}
@@ -471,31 +480,31 @@ function ukuSvg(f,sm){
   if(!f)return '<p class="legend">Pas de position simple trouvée pour cet accord.</p>';
   const fr=f.filter(x=>x>0),st=Math.max(...f)<=4?1:Math.min(...fr);
   let s=`<svg width="${sm?75:150}" height="${sm?105:210}" viewBox="0 0 150 210" role="img" aria-label="Diagramme ukulélé">`;
-  for(let j=0;j<=4;j++)s+=`<line x1="30" x2="120" y1="${44+j*32}" y2="${44+j*32}" stroke="#9aa6bd" stroke-width="${j===0&&st===1?5:1.5}"/>`;
-  if(st>1)s+=`<text x="4" y="66" fill="#9aa6bd" font-size="13">${st}e</text>`;
+  for(let j=0;j<=4;j++)s+=`<line x1="30" x2="120" y1="${44+j*32}" y2="${44+j*32}" stroke="#A8A8A8" stroke-width="${j===0&&st===1?5:1.5}"/>`;
+  if(st>1)s+=`<text x="4" y="66" fill="#A8A8A8" font-size="13">${st}e</text>`;
   f.forEach((x,i)=>{const X=30+i*30,nm=NOTES[(UKU[i]+x)%12];
-    s+=`<line x1="${X}" x2="${X}" y1="44" y2="172" stroke="#9aa6bd" stroke-width="1.5"/>`;
-    if(x===0)s+=`<circle cx="${X}" cy="22" r="12" fill="#0b0f1a" stroke="#f2f5fa" stroke-width="2"/><text x="${X}" y="27" text-anchor="middle" fill="#f2f5fa" font-size="12" font-weight="700">${nm}</text>`;
-    else s+=`<circle cx="${X}" cy="${44+(x-st+.5)*32}" r="13" fill="#f2f5fa"/><text x="${X}" y="${49+(x-st+.5)*32}" text-anchor="middle" fill="#0b0f1a" font-size="12" font-weight="700">${nm}</text>`;
-    s+=`<text x="${X}" y="198" text-anchor="middle" fill="#9aa6bd" font-size="13">${'GCEA'[i]}</text>`});
+    s+=`<line x1="${X}" x2="${X}" y1="44" y2="172" stroke="#A8A8A8" stroke-width="1.5"/>`;
+    if(x===0)s+=`<circle cx="${X}" cy="22" r="12" fill="#1E1E1E" stroke="#F0F0F0" stroke-width="2"/><text x="${X}" y="27" text-anchor="middle" fill="#F0F0F0" font-size="12" font-weight="700">${nm}</text>`;
+    else s+=`<circle cx="${X}" cy="${44+(x-st+.5)*32}" r="13" fill="#F0F0F0"/><text x="${X}" y="${49+(x-st+.5)*32}" text-anchor="middle" fill="#1E1E1E" font-size="12" font-weight="700">${nm}</text>`;
+    s+=`<text x="${X}" y="198" text-anchor="middle" fill="#A8A8A8" font-size="13">${'GCEA'[i]}</text>`});
   return s+'</svg>';
 }
 function neckSvg(cp,sp,tp){
   const OP=[69,64,60,67],LB=['A','E','C','G'],X=k=>21+k*42;
   let s=`<svg width="570" height="156" viewBox="0 0 570 156" role="img" aria-label="Manche ukulélé, cases 0 à 12">`;
-  for(let k=0;k<=12;k++)s+=`<line x1="${42+k*42}" x2="${42+k*42}" y1="10" y2="124" stroke="#26324a" stroke-width="${k===0?5:2}"/>`;
-  OP.forEach((o,r)=>{const y=22+r*30;s+=`<line x1="42" x2="570" y1="${y}" y2="${y}" stroke="#9aa6bd"/>`;
+  for(let k=0;k<=12;k++)s+=`<line x1="${42+k*42}" x2="${42+k*42}" y1="10" y2="124" stroke="#3E3E3E" stroke-width="${k===0?5:2}"/>`;
+  OP.forEach((o,r)=>{const y=22+r*30;s+=`<line x1="42" x2="570" y1="${y}" y2="${y}" stroke="#A8A8A8"/>`;
     for(let k=0;k<=12;k++){const p=(o+k)%12,inC=cp.includes(p),inS=sp.includes(p);if(!inC&&!inS)continue;
-      const fill=inC?'#f2f5fa':'#0b0f1a',tx=inC?'#0b0f1a':'#9aa6bd',sh=p===tp?`<rect x="${X(k)-13}" y="${y-13}" width="26" height="26" rx="4" fill="${fill}" stroke="#f2f5fa" stroke-width="2"/>`:`<circle cx="${X(k)}" cy="${y}" r="13" fill="${fill}" stroke="${inC?'#f2f5fa':'#9aa6bd'}" stroke-width="1.5"/>`;
+      const fill=inC?'#F0F0F0':'#1E1E1E',tx=inC?'#1E1E1E':'#A8A8A8',sh=p===tp?`<rect x="${X(k)-13}" y="${y-13}" width="26" height="26" rx="4" fill="${fill}" stroke="#F0F0F0" stroke-width="2"/>`:`<circle cx="${X(k)}" cy="${y}" r="13" fill="${fill}" stroke="${inC?'#F0F0F0':'#A8A8A8'}" stroke-width="1.5"/>`;
       s+=sh+`<text x="${X(k)}" y="${y+4}" text-anchor="middle" fill="${tx}" font-size="11" font-weight="700">${NOTES[p]}</text>`}});
-  [3,5,7,10,12].forEach(k=>s+=`<text x="${X(k)}" y="146" text-anchor="middle" fill="#9aa6bd" font-size="12">${k}</text>`);
+  [3,5,7,10,12].forEach(k=>s+=`<text x="${X(k)}" y="146" text-anchor="middle" fill="#A8A8A8" font-size="12">${k}</text>`);
   return s+'</svg>';
 }
 function op1Svg(ms){
   const W=[0,2,4,5,7,9,11],lo=Math.floor(Math.min(...ms)/12)*12;let w='',b='',wi=0;
   for(let m=lo;m<lo+24;m++){const p=m%12,on=ms.includes(m);
-    if(W.includes(p)){const x=wi*40;w+=`<rect x="${x+1}" y="0" width="38" height="128" rx="4" fill="#e9edf5"/>`+(on?`<circle cx="${x+20}" cy="104" r="14" fill="#0b0f1a"/><text x="${x+20}" y="108" text-anchor="middle" fill="#f2f5fa" font-size="11" font-weight="700">${NOTES[p]}</text>`:p===0?`<text x="${x+20}" y="120" text-anchor="middle" fill="#5b6680" font-size="11">C</text>`:'');wi++}
-    else{const x=wi*40-13;b+=`<rect x="${x}" y="0" width="26" height="78" rx="3" fill="#1a2236"/>`+(on?`<circle cx="${x+13}" cy="58" r="12" fill="#f2f5fa"/><text x="${x+13}" y="62" text-anchor="middle" fill="#0b0f1a" font-size="10" font-weight="700">${NOTES[p]}</text>`:'')}}
+    if(W.includes(p)){const x=wi*40;w+=`<rect x="${x+1}" y="0" width="38" height="128" rx="4" fill="#e9edf5"/>`+(on?`<circle cx="${x+20}" cy="104" r="14" fill="#1E1E1E"/><text x="${x+20}" y="108" text-anchor="middle" fill="#F0F0F0" font-size="11" font-weight="700">${NOTES[p]}</text>`:p===0?`<text x="${x+20}" y="120" text-anchor="middle" fill="#5b6680" font-size="11">C</text>`:'');wi++}
+    else{const x=wi*40-13;b+=`<rect x="${x}" y="0" width="26" height="78" rx="3" fill="#1E1E1E"/>`+(on?`<circle cx="${x+13}" cy="58" r="12" fill="#F0F0F0"/><text x="${x+13}" y="62" text-anchor="middle" fill="#1E1E1E" font-size="10" font-weight="700">${NOTES[p]}</text>`:'')}}
   return `<svg width="560" height="130" viewBox="0 0 560 130" role="img" aria-label="Clavier deux octaves">${w}${b}</svg>`;
 }
 
