@@ -124,6 +124,7 @@ ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
 #jam[data-t="inst"] [data-t="inst"],#jam[data-t="grille"] [data-t="grille"],#jam[data-t="loop"] [data-t="loop"],#jam[data-t="rec"] [data-t="rec"],#jam[data-t="cons"] [data-t="cons"]{display:block}
 #jam[data-t="grille"] .actions[data-t="grille"],#jam[data-t="grille"] .chk[data-t="grille"]{display:grid}
 .hd{cursor:default}
+.fpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.fpick .tg{min-height:44px;font-weight:600;flex:1 0 auto}
 .ipick{display:grid;gap:10px;margin-top:8px}
 .ipick .tg{display:flex;align-items:center;gap:12px;min-height:72px;font-size:20px;text-align:left;padding:0 16px}
 .ipick .tg b{font-size:30px}
@@ -379,7 +380,7 @@ if(typeof S.cons==='number')S.cons=S.cons>=0?'b'+S.cons:'';
 S.open=S.open||{};if(S.open.rec===undefined)S.open.rec=true;
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
 const G=()=>GENRES[S.g]||GENRES[0];
-let sel=-1,stTxt='',wakeTxt='';
+let sel=-1,fsel=-1,sug=null,stTxt='',wakeTxt='';
 
 function lockBtn(k){return `<button class="lock" data-a="lock" data-k="${k}" aria-pressed="${!!S.lock[k]}">${S.lock[k]?'🔒 gardé':'🔓'}</button>`}
 const sh=k=>'',JT={genre:'grille',bpm:'grille',key:'grille',prog:'grille',jsur:'grille',loop:'loop',rec:'rec',cons:'cons'};
@@ -405,10 +406,11 @@ function renderJam(){
      return `<button class="k${k===S.key?' cur':ds===1?' nb':''}" data-a="key" data-v="${k}" aria-pressed="${k===S.key}" style="left:${(50+40*Math.sin(a)).toFixed(2)}%;top:${(50-40*Math.cos(a)).toFixed(2)}%">${NOTES[k]}<small>${FR[k]}</small></button>`}).join('')}
     <div class="ctr"><b>${FR[S.key]}</b><span>${NOTES[S.key]} ${MODES[S.mode].n}</span><small>${esc(relTxt())}</small></div></div>
    <div class="row"><button data-a="semi" data-v="-1" style="flex:1">↓ ½ ton toute la grille</button><button data-a="semi" data-v="1" style="flex:1">↑ ½ ton toute la grille</button></div>
+   <div class="row"><button data-a="scale" style="flex:1">🔊 Écouter la gamme de ${FR[S.key]} ${MODES[S.mode].n}</button></div>
    <div class="lab">Mode · couleur</div>
    <div class="modes">${Object.keys(MODES).map(m=>`<button class="tg" data-a="mode" data-v="${m}" aria-pressed="${m===S.mode}"><b>${MODES[m].n}</b>${MODES[m].c}</button>`).join('')}</div>${lockBtn('key')}</section>
   <section data-t="${JT.prog}" class="cell${S.lock.prog?' on':''}">${hd('prog','Accords · '+S.seq.length+'/8',esc(chs.map(x=>x.name).join(' – ')))}<div class="lab">Touche une tuile = écouter et modifier</div>
-   <div class="chords">${chs.map((x,i)=>`<button class="ch${i===sel?' sel':''}" data-a="ch" data-i="${i}"><b>${esc(x.name)}</b><small>${esc(x.rn)}</small><small>${x.pcs.map(p=>NOTES[p]).join(' ')}</small><small>${lenTxt(S.seq[i].len)}</small></button>`).join('')}</div>`;
+   <div class="chords">${chs.map((x,i)=>`<button class="ch${i===sel?' sel':''}" data-a="ch" data-i="${i}"><b>${esc(x.name)}</b><small>${esc(x.rn)}</small><small>${x.pcs.map(p=>NOTES[p]).join(' ')}</small><small>${lenTxt(S.seq[i].len)}</small></button>`).join('')}</div><div class="row"><button data-a="rprog" style="flex:1">🎲 Nouvelle suite · ${S.seq.length} accords</button></div>`;
   if(sel>=0&&S.seq[sel]){
     const c=S.seq[sel],cc=chord(S.key,S.mode,c),K=cc.key,M=cc.mode;
     h+=`<div class="ed"><div class="lab">Accord ${sel+1} · degré${Number.isInteger(c.k)?' en '+NOTES[K]+' '+MODES[M].n:''}</div><div class="degs">${[0,1,2,3,4,5,6].map(d=>{const x=chord(K,M,{d,s7:c.s7});return `<button class="tg" data-a="deg" data-d="${d}" aria-pressed="${d===c.d}"><b>${x.rn}</b>${esc(x.name)} · ${esc(FR[(K+MODES[M].s[d])%12])}</button>`}).join('')}
@@ -420,9 +422,10 @@ function renderJam(){
   }
   if(S.seq.length<8){
     const last=S.seq[S.seq.length-1],lc=chs[chs.length-1],fn=FN(last.d),opts=NEXT[fn].filter(d=>d!==last.d).slice(0,3),kk=Number.isInteger(last.k)?{k:last.k,m:last.m}:{};
-    h+=`<div class="lab" style="margin-top:10px">＋ Accord suivant, après ${esc(lc.name)} (${FNL[fn]})</div><div class="sug">${opts.map(d=>{const x=chord(S.key,S.mode,Object.assign({d,s7:last.s7},kk));return `<button data-a="add" data-d="${d}">${FNL[FN(d)]}<br><b>${esc(x.name)}</b> · ${esc(x.rn)}</button>`}).join('')}<button data-a="add" data-d="${last.d}">＋ Autre<br>à régler</button></div>`;
+    h+=`<div class="lab" style="margin-top:10px">＋ Accord suivant, après ${esc(lc.name)} (${FNL[fn]})</div><div class="sug">${opts.map(d=>{const x=chord(S.key,S.mode,Object.assign({d,s7:last.s7},kk));const on=sug&&sug.t==='add'&&sug.d===d;return `<button data-a="sug" data-d="${d}" aria-pressed="${!!on}">${on?'🔊 ':''}${FNL[FN(d)]}<br><b>${esc(x.name)}</b> · ${esc(x.rn)}</button>`}).join('')}<button data-a="add" data-d="${last.d}">＋ Autre<br>à régler</button></div>`;
+    if(sug&&sug.t==='add'){const x=chord(S.key,S.mode,Object.assign({d:sug.d,s7:last.s7},kk));h+=`<div class="row"><button class="tg" data-a="sugok" aria-pressed="true" style="flex:2">＋ Ajouter ${esc(x.name)}</button><button data-a="sug" data-d="${sug.d}" style="flex:1">🔊 Réécouter</button><button data-a="sugno" style="flex:0 0 52px" aria-label="Ne pas ajouter">✕</button></div>`}
     if(S.seq.length<=6)h+=`<button class="sub" data-a="fold" data-s="mod" aria-expanded="${!!S.open.mod}">${S.open.mod?'▾':'▸'} ↗ Glisser vers une autre tonalité</button>`+(S.open.mod?`<div class="lab">Ajoute 2 accords : dominante 7e puis nouvelle tonique</div><div class="sug">${mods(lc.key,lc.mode).map((t,j)=>{const v=chord(0,'maj',{d:4,s7:true,k:t.k,m:'maj'}),n=chord(0,'maj',{d:0,k:t.k,m:t.m});
-      return `<button data-a="mod" data-v="${j}">${t.l}<br><b>${NOTES[t.k]} ${MODES[t.m].n}</b> · ${esc(v.name)} → ${esc(n.name)}${t.pv?'<br><small>pivot commun : '+esc(t.pv)+'</small>':''}</button>`}).join('')}</div>`:'');
+      const on=sug&&sug.t==='mod'&&sug.v===j;return `<button data-a="smod" data-v="${j}" aria-pressed="${!!on}">${on?'🔊 ':''}${t.l}<br><b>${NOTES[t.k]} ${MODES[t.m].n}</b> · ${esc(v.name)} → ${esc(n.name)}${t.pv?'<br><small>pivot commun : '+esc(t.pv)+'</small>':''}</button>`}).join('')}</div>`+(sug&&sug.t==='mod'?`<div class="row"><button class="tg" data-a="sugok" aria-pressed="true" style="flex:2">＋ Ajouter ces 2 accords</button><button data-a="smod" data-v="${sug.v}" style="flex:1">🔊 Réécouter</button><button data-a="sugno" style="flex:0 0 52px" aria-label="Ne pas ajouter">✕</button></div>`:''):'');
   }
   h+=`<div class="row"><button data-a="reset" style="flex:1">↺ Réinitialiser les accords</button></div>`+lockBtn('prog')+`</section>
   <section data-t="${JT.loop}" class="cell">${hd('loop','Boucle',play?'▶ en cours':TIMBRES[S.timbre]+(S.drums?' · rythme':'')+(S.metro?' · métronome':''))}
@@ -564,10 +567,13 @@ function vlnFiche(){
 }
 function renderInst(){
   const e=$('instp');if(!e)return;
-  const i=playIdx>=0?playIdx:(sel>=0&&sel<S.seq.length?sel:0),c=S.seq[i];if(!c){e.innerHTML='';return}
+  if(fsel>=S.seq.length)fsel=-1;
+  const i=playIdx>=0?playIdx:(fsel>=0?fsel:(sel>=0&&sel<S.seq.length?sel:0)),c=S.seq[i];if(!c){e.innerHTML='';return}
   const ch=chord(S.key,S.mode,c),cp=ch.midi.map(m=>m%12);let sp=MODES[S.mode].s.map(x=>(S.key+x)%12),g=G();
   sp=MODES[ch.mode].s.map(x=>(ch.key+x)%12);
-  let h=`<div class="legend" style="margin-top:8px">Accord ${i+1}${playIdx>=0?' · suit la boucle':' · touche une tuile pour changer'}</div>
+  let h=`<div class="lab" style="padding-right:0;margin-top:6px">${playIdx>=0?'▶ Suit la boucle':'Choisis un accord de ta grille'}</div>
+   <div class="fpick">${S.seq.map((x,j)=>`<button class="tg" data-a="fsel" data-i="${j}" aria-pressed="${j===i}">${j===i?'● ':''}${esc(chord(S.key,S.mode,x).name)}</button>`).join('')}</div>
+   <div class="legend" style="margin-top:8px">Accord ${i+1} sur ${S.seq.length}</div>
    <div class="blk" style="margin-top:4px;border:0;padding-top:0"><h3>${esc(ch.name)} · ${esc(ch.fr)}</h3>
    <div class="legend">${esc(ch.rn)} · ${FNL[FN(c.d)]} · ${INVN[ch.inv]}${Number.isInteger(c.k)?' · emprunté à '+NOTES[ch.key]+' '+MODES[ch.mode].n:''}</div>
    <div class="pills">${ch.iv.map((x,j)=>`<span class="pill${j===0?' full':''}">${NOTES[ch.pcs[j]]} · ${FR[ch.pcs[j]]} · ${ROLE[x]||''}</span>`).join('')}</div>
@@ -583,6 +589,15 @@ function renderInst(){
   e.innerHTML=h;
 }
 
+function genProg(){
+  const L=S.surp??1,n=S.seq.length,rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let q;
+  for(let k=0;k<6;k++){
+    if(L<2){const P=L===0?PROGS[S.mode].slice(0,2):PROGS[S.mode],b=pick(P),s7=L===1&&Math.random()<.5;q=[];for(let j=0;j<n;j++)q.push({d:b[j%b.length],s7,len:1})}
+    else{q=[];for(let j=0;j<n;j++)q.push({d:j?rnd(1,6):0,s7:Math.random()<.7,len:pick([.5,1,1,2]),inv:Math.random()<.4?rnd(1,2):0});
+      if(n>2&&Math.random()<.6){const j=rnd(1,n-1);q[j].k=S.key;q[j].m=fam(S.mode)==='maj'?'min':'maj'}}
+    if(JSON.stringify(q.map(c=>c.d))!==JSON.stringify(S.seq.map(c=>c.d)))break}
+  S.seq=q;sel=-1;fsel=-1;sug=null;
+}
 function gen(){
   const L=S.surp??1;
   if(!S.lock.genre){S.g=Math.floor(Math.random()*GENRES.length);S.timbre=G().tb}
@@ -658,11 +673,17 @@ function sched(t){
   left--;step++;
 }
 function tonic(){if(play||!audio())return;playChord(chord(S.key,S.mode,{d:0,s7:false}),ac.currentTime+.02,1.1,S.timbre)}
+function scale(){if(play||!audio())return;const b=57+((S.key-9+12)%12),st=MODES[S.mode].s,t0=ac.currentTime+.05,dt=.32;
+  [...st,12].forEach((x,j)=>voice(b+x,t0+j*dt,.45,S.timbre));
+  playChord(chord(S.key,S.mode,{d:0,s7:false}),t0+8*dt+.1,1.4,S.timbre);
+  if(typeof Mascotte!=='undefined')Mascotte.son(50,8*dt*1000,8)}
+function listenAll(){if(play||!audio())return;let t=ac.currentTime+.05;S.seq.forEach(c=>{playChord(chord(S.key,S.mode,c),t,1,S.timbre);t+=1.05})}
 function listen(i){if(play||!audio())return;playChord(chord(S.key,S.mode,S.seq[i]),ac.currentTime+.02,1.3,S.timbre)}
 
 $('jam').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const a=b.dataset.a,sq=S.seq;
+  if(!['sug','smod','sugok','fsel','scale','fold'].includes(a))sug=null;
   if(a==='lock')S.lock[b.dataset.k]=!S.lock[b.dataset.k];
   else if(a==='bpm')S.bpm=clamp(S.bpm+ +b.dataset.v,40,220);
   else if(a==='half')S.half=!S.half;
@@ -678,7 +699,17 @@ $('jam').addEventListener('click',e=>{
   else if(a==='mv'){const j=sel+ +b.dataset.v;[sq[sel],sq[j]]=[sq[j],sq[sel]];sel=j}
   else if(a==='rm'){if(sq.length>2){sq.splice(sel,1);sel=Math.min(sel,sq.length-1)}}
   else if(a==='close')sel=-1;
-  else if(a==='add'){if(sq.length<8){sq.push({d:+b.dataset.d,s7:sq[sq.length-1].s7,len:1});sel=sq.length-1;listen(sel)}}
+  else if(a==='rprog'){const old=JSON.parse(JSON.stringify(sq));genProg();if(!play)listenAll();toast('🎲 Nouvelle suite','↺ Annuler',()=>{S.seq=old;sel=-1;fsel=-1;save();renderJam()})}
+  else if(a==='scale'){scale();return}
+  else if(a==='sug'){const last=sq[sq.length-1],kk=Number.isInteger(last.k)?{k:last.k,m:last.m}:{};sug={t:'add',d:+b.dataset.d};
+    if(!play&&audio()){const t=ac.currentTime+.02;playChord(chord(S.key,S.mode,last),t,.9,S.timbre);playChord(chord(S.key,S.mode,Object.assign({d:sug.d,s7:last.s7},kk)),t+1,1.3,S.timbre)}}
+  else if(a==='smod'){const lc=chord(S.key,S.mode,sq[sq.length-1]),t=mods(lc.key,lc.mode)[+b.dataset.v];sug={t:'mod',v:+b.dataset.v};
+    if(!play&&audio()){const t0=ac.currentTime+.02;[{d:4,s7:true,k:t.k,m:'maj'},{d:0,s7:false,k:t.k,m:t.m}].forEach((c,j)=>playChord(chord(S.key,S.mode,c),t0+j*1.05,1,S.timbre))}}
+  else if(a==='sugno')sug=null;
+  else if(a==='sugok'){const z=sug;sug=null;if(z&&z.t==='add'&&sq.length<8){sq.push({d:z.d,s7:sq[sq.length-1].s7,len:1});sel=-1}
+    else if(z&&z.t==='mod'&&sq.length<=6){const lc=chord(S.key,S.mode,sq[sq.length-1]),t=mods(lc.key,lc.mode)[z.v];sq.push({d:4,s7:true,len:1,k:t.k,m:'maj'},{d:0,s7:false,len:1,k:t.k,m:t.m});sel=-1}}
+  else if(a==='fsel'){fsel=+b.dataset.i;listen(fsel)}
+  else if(a==='add'){sug=null;if(sq.length<8){sq.push({d:+b.dataset.d,s7:sq[sq.length-1].s7,len:1});sel=sq.length-1;listen(sel)}}
   else if(a==='play'){play?stop():start();save();return}
   else if(a==='key'){S.key=+b.dataset.v;tonic()}
   else if(a==='mode'){S.mode=b.dataset.v;tonic()}
