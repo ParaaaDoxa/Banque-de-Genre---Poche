@@ -124,6 +124,7 @@ ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
 #jam[data-t="inst"] [data-t="inst"],#jam[data-t="grille"] [data-t="grille"],#jam[data-t="loop"] [data-t="loop"],#jam[data-t="rec"] [data-t="rec"],#jam[data-t="cons"] [data-t="cons"]{display:block}
 #jam[data-t="grille"] .actions[data-t="grille"],#jam[data-t="grille"] .chk[data-t="grille"]{display:grid}
 .hd{cursor:default}
+.opk{display:block;width:100%;height:auto;margin-top:6px}.opsum{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--deep);font:600 15px var(--mono)}
 .fpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.fpick .tg{min-height:44px;font-weight:600;flex:1 0 auto}
 .ipick{display:grid;gap:10px;margin-top:8px}
 .ipick .tg{display:flex;align-items:center;gap:12px;min-height:72px;font-size:20px;text-align:left;padding:0 16px}
@@ -506,11 +507,11 @@ function neckSvg(cp,sp,tp){
   return s+'</svg>';
 }
 function op1Svg(ms){
-  const W=[0,2,4,5,7,9,11],lo=Math.floor(Math.min(...ms)/12)*12;let w='',b='',wi=0;
-  for(let m=lo;m<lo+24;m++){const p=m%12,on=ms.includes(m);
-    if(W.includes(p)){const x=wi*40;w+=`<rect x="${x+1}" y="0" width="38" height="128" rx="4" fill="#e9edf5"/>`+(on?`<circle cx="${x+20}" cy="104" r="14" fill="#1E1E1E"/><text x="${x+20}" y="108" text-anchor="middle" fill="#F0F0F0" font-size="11" font-weight="700">${NOTES[p]}</text>`:p===0?`<text x="${x+20}" y="120" text-anchor="middle" fill="#5b6680" font-size="11">C</text>`:'');wi++}
-    else{const x=wi*40-13;b+=`<rect x="${x}" y="0" width="26" height="78" rx="3" fill="#1E1E1E"/>`+(on?`<circle cx="${x+13}" cy="58" r="12" fill="#F0F0F0"/><text x="${x+13}" y="62" text-anchor="middle" fill="#1E1E1E" font-size="10" font-weight="700">${NOTES[p]}</text>`:'')}}
-  return `<svg width="560" height="130" viewBox="0 0 560 130" role="img" aria-label="Clavier deux octaves">${w}${b}</svg>`;
+  const W=[0,2,4,5,7,9,11],lo=Math.floor(Math.min(...ms)/12)*12;let hi=Math.max(...ms)+2;while(!W.includes(hi%12))hi++;hi=Math.max(hi,lo+11);let w='',b='',wi=0;
+  for(let m=lo;m<=hi;m++){const p=m%12,on=ms.includes(m);
+    if(W.includes(p)){const x=wi*40;w+=`<rect x="${x+1}" y="0" width="38" height="128" rx="4" fill="#e9edf5"/>`+(on?`<circle cx="${x+20}" cy="100" r="17" fill="#1E1E1E"/><text x="${x+20}" y="105" text-anchor="middle" fill="#F0F0F0" font-size="15" font-weight="700">${NOTES[p]}</text>`:p===0?`<text x="${x+20}" y="120" text-anchor="middle" fill="#6E6E6E" font-size="11">C</text>`:'');wi++}
+    else{const x=wi*40-13;b+=`<rect x="${x}" y="0" width="26" height="78" rx="3" fill="#1E1E1E"/>`+(on?`<circle cx="${x+13}" cy="56" r="13" fill="#F0F0F0"/><text x="${x+13}" y="61" text-anchor="middle" fill="#1E1E1E" font-size="13" font-weight="700">${NOTES[p]}</text>`:'')}}
+  return `<svg class="opk" viewBox="0 0 ${wi*40} 130" role="img" aria-label="Clavier OP-1, notes ${ms.map(m=>FR[m%12]).join(', ')}">${w}${b}</svg>`;
 }
 
 function ukuFiche(){
@@ -528,19 +529,12 @@ function ukuFiche(){
 }
 function opFiche(){
   const o=!!S.open.fop;
-  let h=`<button class="sub" data-a="fold" data-s="fop" aria-expanded="${o}">${o?'▾':'▸'} 📒 Fiche OP-1 · bande, structure, aide-mémoire</button>`;
+  let h=`<button class="sub" data-a="fold" data-s="fop" aria-expanded="${o}">${o?'－ Moins':'＋ Plus'} · structure, synthés, effets</button>`;
   if(!o)return h;
   const bpm=S.half?S.bpm/2:S.bpm,bs=4*60/bpm,bars=S.seq.reduce((a,x)=>a+x.len,0),st=OPSTR[G().p],tot=st.s.reduce((a,x)=>a+x[1],0)*bs,mm=t=>Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0');
-  h+=`<div class="ed"><b>Bande · 4 pistes libres</b><div class="legend">T1 à T4 : à toi de choisir ce qui va où. 1 tour de ta grille = ${bars} mesure${bars>1?'s':''} ≈ ${(bars*bs).toFixed(1)} s · la bande ≈ 6 min ≈ ${Math.floor(360/(bars*bs))} tours.</div></div>
-  <div class="ed"><b>Structure type · ${esc(st.t)}</b> <span class="legend">à ${Math.round(bpm)} BPM</span>
+  h+=`<div class="ed"><b>Structure type · ${esc(st.t)}</b> <span class="legend">à ${Math.round(bpm)} BPM</span>
    <div class="pills">${st.s.map(([n,b])=>`<span class="pill">${esc(n)} · ${b} mes. · ${Math.round(b*bs)} s</span>`).join('')}</div>
    <div class="legend">Total ≈ ${mm(tot)} · ${tot>360?'◌ dépasse les 6 min de la bande : découpe ou garde les parties clés':'✓ tient sur la bande'}${st.w?'<br>◌ '+esc(st.w):''}</div></div>
-  <div class="ed"><b>Gestes de bande</b><ul class="plan" style="margin:4px 0 0;padding-left:20px">
-   <li>LOOP IN / LOOP OUT pour boucler un passage ; SHIFT + LOOP boucle la prise en cours.</li>
-   <li>LIFT met une prise en mémoire, DROP la colle à la tête de lecture, autant de fois que tu veux.</li>
-   <li>SHIFT + Play lit la bande à l'envers.</li>
-   <li>Encodeur blanc : vitesse de bande, même pendant l'enregistrement.</li>
-   <li>Enregistrer se superpose toujours à ce qui est sur la piste : LIFT d'abord pour repartir à vide.</li></ul></div>
   <div class="ed"><b>Aide-mémoire · synthés</b>${OPSYN.map(([n,d,p])=>`<div style="margin-top:6px"><b>${esc(n)}</b> · ${esc(d)}<div class="legend">${esc(p)}</div></div>`).join('')}
    <div style="margin-top:10px"><b>Batterie</b></div>${OPDR.map(([n,d])=>`<div class="legend"><b>${esc(n)}</b> · ${esc(d)}</div>`).join('')}
    <div style="margin-top:10px"><b>Effets</b></div><div class="pills">${OPFX.map(([n,d])=>`<span class="pill">${esc(n)} · ${esc(d)}</span>`).join('')}</div>
@@ -581,7 +575,9 @@ function renderInst(){
   if(!S.inst.uku&&!S.inst.op1&&!S.inst.vln)h+='<p class="legend">Coche au moins un instrument.</p>';
   if(S.inst.uku)h+=`<div class="blk"><h3>Ukulélé · GCEA droitier</h3><div class="uku">${ukuSvg(ukuShape(ch,c))}<p class="legend">Une position simple pour ${esc(ch.name)}. Chiffre = case de départ si plus haut que la 1re.</p></div>
     <div class="scroll">${neckSvg(cp,sp,ch.key)}</div><div class="legend">● accord · ○ autre note de la gamme · ■ tonique ${esc(FR[ch.key])} · rangée du haut = corde La · glisse pour voir les cases 7 à 12</div>${ukuFiche()}</div>`;
-  if(S.inst.op1)h+=`<div class="blk"><h3>OP-1 · accord sur le clavier</h3><div class="scroll">${op1Svg(ch.midi)}</div><div class="legend">Deux octaves à partir d'un Do · ● notes de l'accord · les flèches transposent d'une octave</div>${opFiche()}</div>`;
+  if(S.inst.op1){const bs=4*60/(S.half?S.bpm/2:S.bpm),bars=S.seq.reduce((a,x)=>a+x.len,0);
+    h+=`<div class="blk"><h3>OP-1 · ${esc(ch.name)}</h3>${op1Svg(ch.midi)}<div class="legend">● ${ch.midi.map(m=>FR[m%12]).join(' · ')} · à partir du Do</div>
+    <div class="opsum">1 tour = ${bars} mes. ≈ ${(bars*bs).toFixed(1).replace(".",",")} s · bande ≈ ${Math.floor(360/(bars*bs))} tours</div>${opFiche()}</div>`}
   if(S.inst.vln){const other=sp.filter(p=>!cp.includes(p)),open=[7,2,9,4].filter(p=>cp.includes(p));
     h+=`<div class="blk"><h3>Violon · notes jouables</h3><div class="legend">● Notes de l'accord</div><div class="pills">${[...new Set(cp)].map(p=>`<span class="pill full">● ${NOTES[p]} · ${FR[p]}</span>`).join('')}</div>
     <div class="legend" style="margin-top:6px">○ Autres notes de la gamme</div><div class="pills">${other.map(p=>`<span class="pill">○ ${NOTES[p]} · ${FR[p]}</span>`).join('')}</div>
