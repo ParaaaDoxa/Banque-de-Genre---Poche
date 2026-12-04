@@ -837,7 +837,7 @@ function list(){
     ${x.cons?`<div class="meta">Contrainte : ${esc(x.cons)}</div>`:''}
     ${x.note?`<div class="txt">${esc(x.note)}</div>`:''}
     ${takesHtml(x)}
-    <div class="row"><button data-a="st">Passer à : ${ST[NX[st]]}</button>${Array.isArray(x.seq)?'<button data-a="re">↺ Rejouer</button>'+(dl?'<button data-a="mid">⬇ MIDI (.mid)</button>':''):''}${as&&Array.isArray(x.seq)&&x.seq.length>=2&&takesOf(x).length<8?'<button data-a="rec">🎙 Prise calée</button>':''}${dl&&takesOf(x).length?'<button data-a="pack">⬇ Pack Ableton (.zip)</button>':''}<button data-a="bk">📤 Vers la Banque</button><button data-a="cp">Copier</button><button data-a="ed">Modifier</button><button data-a="del">Supprimer</button></div>
+    <div class="row"><button data-a="st">Passer à : ${ST[NX[st]]}</button>${Array.isArray(x.seq)?'<button data-a="rp">▶ Reprendre</button><button data-a="re">↺ Rejouer</button>'+(dl?'<button data-a="mid">⬇ MIDI (.mid)</button>':''):''}${as&&Array.isArray(x.seq)&&x.seq.length>=2&&takesOf(x).length<8?'<button data-a="rec">🎙 Prise calée</button>':''}${dl&&takesOf(x).length?'<button data-a="pack">⬇ Pack Ableton (.zip)</button>':''}<button data-a="bk">📤 Vers la Banque</button><button data-a="cp">Copier</button><button data-a="ed">Modifier</button><button data-a="del">Supprimer</button></div>
   </div>`}).join(''):`<div class="empty">${filt==='todo'?'Rien à reprendre.':'Carnet vide.'}<br>Règle une grille, jamme, puis 💾 Garder.</div>`;
 }
 async function put(x){
@@ -956,6 +956,7 @@ $('list').addEventListener('click',e=>{
   const id=b.closest('.idea').dataset.id,x=ideas.find(y=>y.id===id);if(!x)return;
   const a=b.dataset.a;
   if(a==='re')replay(x);
+  if(a==='rp'){S.half=!!x.half;if(TIMBRES[x.timbre])S.timbre=x.timbre;if(x.inst){const n=String(x.inst).split(', ');Object.keys(INSTN).forEach(i=>S.inst[i]=n.includes(INSTN[i]))}replay(x)}
   if(a==='st')put(Object.assign({},x,{status:NX[stOf(x)]}));
   if(a==='mid')saveMidi(x,b);
   if(a==='bk')toBanque(x,b);
