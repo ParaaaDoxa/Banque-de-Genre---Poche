@@ -1,0 +1,75 @@
+/* Mascotte fennec : styles communs à la Banque et à Poche (même fichier dans les deux applis, à garder identique).
+   Variables utilisées : --accent, --panel, --fg, --mono (avec valeurs de repli). */
+.masc{width:56px;height:58px;flex:none;position:relative;overflow:visible}
+.masc .m-svg{width:100%;height:100%}.masc svg{width:100%;height:100%;display:block;overflow:visible}
+.masc.saute .m-svg{animation:saute .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes saute{0%{transform:translateY(0) scaleY(1)}20%{transform:translateY(0) scale(1.08,.88)}55%{transform:translateY(-14%) scale(.95,1.06)}100%{transform:translateY(0) scale(1)}}
+/* Notes qui s'envolent quand un son joue : forme ♪ ♫ ♬, pas seulement une couleur */
+.masc .m-notes{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.masc .m-vol{position:absolute;top:52%;font:700 20px var(--mono,monospace);color:var(--accent,#FF9F1C);text-shadow:0 1px 0 #000,0 0 3px rgba(0,0,0,.6);opacity:0;animation:monte 1.5s ease-out forwards}
+@keyframes monte{0%{opacity:0;transform:translate(0,8px) scale(.5)}15%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),-70px) rotate(var(--r)) scale(1.15)}}
+.masc .m-note{fill:var(--accent,#FF9F1C);font-family:var(--mono,monospace)}
+/* Dock : fixé en bas à droite, il suit le défilement */
+.masc-dock{position:fixed!important;right:18px;bottom:16px;top:auto;z-index:40;display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+.masc-dock .masc{width:112px;height:106px;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.masc-dock .masc-bulle{background:var(--panel,#2B2B2B);border:2px solid var(--accent,#FF9F1C);border-radius:8px 8px 0 8px;padding:6px 10px;max-width:230px;font:500 13px var(--mono,monospace);color:var(--fg,#DADADA);margin:0}
+.masc-dock .masc-bulle:empty{display:none}
+@media (max-width:640px){.masc-dock .masc{width:64px;height:61px}}
+/* Animations continues (voulues, même si Windows réduit les animations) */
+.masc .m-corps{animation:respire 2.6s ease-in-out infinite;transform-origin:12px 15px}
+.masc .m-og{animation:oreilleG 7s ease-in-out infinite;transform-origin:7px 5px}
+.masc .m-od{animation:oreilleD 7s ease-in-out infinite 1.3s;transform-origin:17px 5px}
+@keyframes respire{0%,100%{transform:translateY(0)}50%{transform:translateY(-.6px) scaleY(1.02)}}
+@keyframes oreilleG{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-12deg)}96%{transform:rotate(4deg)}}
+@keyframes oreilleD{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(12deg)}96%{transform:rotate(-4deg)}}
+.masc .m-ecoute .m-corps{animation:danse .4s ease-in-out infinite}
+@keyframes danse{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-1px) rotate(-3deg)}75%{transform:translateY(-1px) rotate(3deg)}}
+.masc .m-ecoute .m-og{animation:none;transform:rotate(-10deg)}.masc .m-ecoute .m-od{animation:none;transform:rotate(10deg)}
+.masc .m-content .m-corps{animation:hop .5s ease-in-out 3}
+@keyframes hop{50%{transform:translateY(-2px)}}
+.masc .m-nuage{animation:flotte 4s ease-in-out infinite}
+@keyframes flotte{0%,100%{transform:translateX(0)}50%{transform:translateX(1.2px) translateY(-.5px)}}
+/* Instruments : 2 images qui alternent quand il joue ; décors (surf, espace) toujours animés */
+.masc .m-fB{display:none}
+.masc .m-ecoute .m-fB{display:inline;animation:imgB .36s steps(1) infinite}.masc .m-ecoute .m-fA{animation:imgA .36s steps(1) infinite}
+.masc .m-scene .m-fB{display:inline;animation:imgB 1.4s steps(1) infinite}.masc .m-scene .m-fA{animation:imgA 1.4s steps(1) infinite}
+@keyframes imgA{0%{opacity:1}50%{opacity:0}}@keyframes imgB{0%{opacity:0}50%{opacity:1}}
+.masc .m-queue{animation:queue 2.2s ease-in-out infinite;transform-origin:17px 18px}
+@keyframes queue{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+.masc .m-i-espace .m-corps{animation:apesanteur 5s ease-in-out infinite}
+@keyframes apesanteur{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.5px) rotate(-3deg)}}
+.masc .m-i-surf .m-corps{animation:glisse 1.6s ease-in-out infinite}
+@keyframes glisse{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-1px) rotate(2deg)}}
+/* Musique venue d'Ableton : il bouge sur le son (style = genre de la fiche, intensité = énergie du son) */
+.masc .m-pied{transform-origin:12px 19.5px}
+.masc .m-amb-danse .m-corps{animation:danse .9s ease-in-out infinite}
+.masc .m-amb-danse.m-fort .m-corps{animation:danse .45s ease-in-out infinite}
+.masc.temps .m-svg:has(.m-amb-danse.m-fort){animation:saute .3s cubic-bezier(.3,1.6,.5,1)}
+.masc.temps .m-amb-pied .m-pied{animation:tape .22s ease-out}
+@keyframes tape{0%,100%{transform:rotate(0)}35%{transform:rotate(-14deg) translateY(-.6px)}}
+.masc.temps .m-amb-pied.m-fort .m-corps,.masc.temps .m-amb-hoche .m-corps{animation:hoche .42s ease-out;transform-origin:12px 19px}
+.masc.temps .m-amb-hoche.m-fort .m-corps{animation:hocheFort .36s ease-out;transform-origin:12px 19px}
+@keyframes hoche{0%,100%{transform:rotate(0)}35%{transform:rotate(3deg) translateY(.5px)}}
+@keyframes hocheFort{0%,100%{transform:rotate(0)}35%{transform:rotate(6deg) translateY(.9px)}}
+.masc .m-amb-medite .m-corps{animation:medite 4s ease-in-out infinite}
+.masc .m-amb-medite.m-fort .m-corps{animation:medite 2.2s ease-in-out infinite}
+@keyframes medite{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+.masc .m-amb-medite:not(.m-scene) .m-instr,.masc .m-amb-dort:not(.m-scene) .m-instr{display:none}
+.masc .m-amb-dort .m-corps{animation:respire 4.5s ease-in-out infinite}
+.masc .m-amb-dort .m-og{animation:none;transform:rotate(-22deg)}.masc .m-amb-dort .m-od{animation:none;transform:rotate(22deg)}
+.masc .m-zz{animation:zz 2.4s ease-in-out infinite}.masc .m-zz2{animation-delay:1.2s}
+@keyframes zz{0%{opacity:0;transform:translateY(1px)}30%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
+.masc .m-om{animation:zz 3.5s ease-in-out infinite}
+/* Jeu d'un instrument : le corps suit le geste (pas une danse générique), rythme des deux images selon l'instrument */
+.masc .m-ecoute.m-i-violon .m-corps{animation:archet .8s ease-in-out infinite}
+@keyframes archet{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(1deg)}}
+.masc .m-ecoute.m-i-violon .m-fA,.masc .m-ecoute.m-i-violon .m-fB{animation-duration:.8s}
+.masc .m-ecoute.m-i-ukulele .m-corps{animation:gratte .3s ease-in-out infinite}
+@keyframes gratte{0%,100%{transform:translateY(0)}50%{transform:translateY(.5px) rotate(1deg)}}
+.masc .m-ecoute.m-i-ukulele .m-fA,.masc .m-ecoute.m-i-ukulele .m-fB{animation-duration:.3s}
+.masc .m-ecoute.m-i-op1 .m-corps,.masc .m-ecoute.m-i-clavier .m-corps{animation:penche .5s ease-in-out infinite;transform-origin:12px 19px}
+@keyframes penche{0%,100%{transform:rotate(0)}50%{transform:rotate(2deg) translateY(.4px)}}
+.masc .m-ecoute.m-i-op1 .m-fA,.masc .m-ecoute.m-i-op1 .m-fB{animation-duration:.5s}
+.masc .m-ecoute.m-i-clavier .m-fA,.masc .m-ecoute.m-i-clavier .m-fB{animation-duration:.5s}
+.masc .m-ecoute.m-i-batterie .m-corps,.masc .m-ecoute.m-i-industriel .m-corps{animation:frappe .36s ease-in infinite}
+@keyframes frappe{0%,100%{transform:translateY(-.5px)}50%{transform:translateY(.6px)}}

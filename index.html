@@ -24,8 +24,6 @@
    COLOUR+TYPE: Nuit électrique : fond nuit, cyan = action, blanc = info, orange = à reprendre (toujours avec symbole)
    LAYOUT: une colonne, réglages manuels en haut, boucle en dessous, 2 onglets en bas */
 :root{color-scheme:dark;--bg:#1E1E1E;--card:#2B2B2B;--deep:#242424;--line:#3E3E3E;--ink:#F0F0F0;--dim:#A8A8A8;--cy:#5CC8E8;--on-ac:#151515;--or:#FF9D3C;--rd:#FF5A6E;--mono:"IBM Plex Mono",ui-monospace,monospace}
-/* app 1.0 : accent selon le genre du jam (même table que la Banque) */
-:root[data-genre="jungle"]{--cy:#FF9F1C}:root[data-genre="lofi"]{--cy:#E7B07A}:root[data-genre="techno"]{--cy:#5CC8E8}:root[data-genre="basse"]{--cy:#C38BFF}:root[data-genre="ambient"]{--cy:#9FD6B8}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px;-webkit-tap-highlight-color:transparent}
 h1{font-family:Syne,"IBM Plex Sans",sans-serif}h2,.big{font-family:"IBM Plex Sans",system-ui,sans-serif;font-weight:600}
@@ -48,7 +46,7 @@ header p{margin:4px 0 0;color:var(--dim);font-size:14px}
 #note{margin:10px 18px 0;max-width:524px;padding:10px 14px;border-radius:12px;background:#3a2a17;color:#ffd6a8;font-size:14px}
 @media(min-width:560px){#note{margin-inline:auto}}
 </style>
-<header><h1>Poche <span class="ver">app 1.0</span></h1><p id="sub" class="hide">Règle ta grille, lance la boucle, joue. Garde l'idée pour l'ordi.</p></header>
+<header class="appbar"><h1>Poche</h1><span class="ver">app 1.0</span><p id="sub" class="hide">Règle ta grille, lance la boucle, joue. Garde l'idée pour l'ordi.</p></header>
 <div id="note" class="hide"></div>
 
 <style>
@@ -196,7 +194,7 @@ nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1f
 nav button{min-height:52px;font-weight:600}
 nav .sel{background:var(--ink);color:var(--bg)}
 nav .np{background:var(--cy);color:var(--on-ac);border-color:var(--cy);font-weight:700}
-nav .np.stop{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
+nav .np.stop{background:var(--bg);color:var(--ink)!important;border:2px solid var(--ink)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet form{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}
 .sheet h2{margin:0;font-size:22px}
@@ -204,6 +202,9 @@ nav .np.stop{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
 .sheet textarea{min-height:90px;resize:vertical}
 .recap{font-size:14px;color:var(--dim)}
 </style>
+<link rel="stylesheet" href="css/mascotte.css">
+<link rel="stylesheet" href="css/theme-banque.css">
+<div class="masc-dock"><p id="mascbulle" class="masc-bulle" aria-live="polite"></p><div id="masc" class="masc" role="img" tabindex="0"></div></div>
 <nav>
   <button id="nT" class="sel">🎛 Jam</button>
   <button id="nP" class="np" aria-label="Lancer ou arrêter la boucle">▶ Boucle</button>
@@ -388,6 +389,7 @@ let jt='inst';
 function jtab(t){jt=t;$('jam').dataset.t=t;document.querySelectorAll('#jtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.j===t));window.scrollTo(0,0)}
 function renderJam(){
   document.documentElement.dataset.genre=({jungle:'jungle',lofi:'lofi',ukg:'basse',tekno:'techno',amb:'ambient'})[G().p]||'techno';
+  if(typeof Mascotte!=='undefined')Mascotte.suivreGenre();
   const g=G(),chs=S.seq.map(c=>chord(S.key,S.mode,c));
   const lenTxt=l=>l===.5?'½ mes.':l+' mes.';
   let h=`<section data-t="inst" class="cell">${hd('inst','🎻 Avec quoi tu joues ?','Choisis d\'abord tes instruments')}
@@ -614,8 +616,9 @@ function voice(m,t,dur,tb){
   if(p.dec){g.gain.linearRampToValueAtTime(p.pk,t+p.a);g.gain.exponentialRampToValueAtTime(.0008,t+p.a+Math.min(dur,p.dec))}
   else{const a=Math.min(p.a,dur*.5);g.gain.linearRampToValueAtTime(p.pk,t+a);g.gain.setValueAtTime(p.pk,t+Math.max(dur-.05,a));g.gain.linearRampToValueAtTime(0,t+dur+.25)}
 }
-function playChord(ch,t,dur,tb){ch.midi.forEach((m,i)=>voice(m,t+i*.012,dur,tb));voice(ch.midi[0]-12,t,dur,tb)}
+function playChord(ch,t,dur,tb){if(typeof Mascotte!=='undefined')Mascotte.son(Math.max(0,(t-ac.currentTime)*1000),dur*1000,ch.midi.length);ch.midi.forEach((m,i)=>voice(m,t+i*.012,dur,tb));voice(ch.midi[0]-12,t,dur,tb)}
 function hit(t,type){
+  if((type==='k'||type==='s')&&typeof Mascotte!=='undefined')Mascotte.son(Math.max(0,(t-ac.currentTime)*1000),300,1);
   const g=ac.createGain();g.connect(bus());
   if(type==='k'){const o=ac.createOscillator();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);o.start(t);o.stop(t+.32);return}
   if(type==='c'||type==='C'){const o=ac.createOscillator();o.type='square';o.frequency.value=type==='C'?1600:1100;g.gain.setValueAtTime(Math.max(.0011,.08*(S.mvol??.3)),t);g.gain.exponentialRampToValueAtTime(.001,t+.03);o.connect(g);o.start(t);o.stop(t+.05);return}
@@ -1171,6 +1174,9 @@ db.collection('ideas').onSnapshot(s=>{ideas=s.docs.map(d=>Object.assign({id:d.id
 list();renderJam();
 }
 </script>
+<script>window.MASCOTTE_GENRE=()=>document.documentElement.dataset.genre;</script>
+<script src="js/mascotte.js"></script>
+<script>Mascotte.suivreGenre();</script>
 <script src="sync.js"></script>
 <script>
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
