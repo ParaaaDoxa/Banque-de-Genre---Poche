@@ -157,7 +157,7 @@ nav button{padding:0 6px;font-size:15px;white-space:nowrap}
 
 <style>
 .top{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-.top{flex-wrap:wrap}.top button{flex:1}#bOld{flex-basis:100%;order:3}#bSync{flex-basis:100%;order:5;font-size:15px}#bSync.act{border:2px solid var(--cy);color:var(--cy);font-weight:600}
+.top{flex-wrap:wrap}.top button{flex:1}#bOld{flex-basis:100%;order:3}#bSync{font-size:15px}#bSync.act{border:2px solid var(--cy);color:var(--cy);font-weight:600}
 .top .sel{background:var(--ink);color:var(--bg);font-weight:700}
 .idea{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
 .idea.todo{border-left:6px solid var(--or)}
@@ -186,7 +186,6 @@ nav button{padding:0 6px;font-size:15px;white-space:nowrap}
   <div class="top">
     <button id="tTodo" class="sel">◐ À reprendre</button>
     <button id="tAll">Tout</button>
-    <button id="bSync">☁ Synchro Drive</button>
     <button id="bOld">🕰 Vieille idée</button>
     <button id="bBlank" aria-label="Nouvelle idée vide">＋</button>
     <button id="bIO" style="flex-basis:100%;order:4">⇅ Importer · sauvegarder</button>
@@ -197,6 +196,7 @@ nav button{padding:0 6px;font-size:15px;white-space:nowrap}
     <input id="fIn" type="file" accept=".json,application/json" multiple class="hide">
     <textarea id="codeIn" placeholder="Colle ici un ou plusieurs codes POCHE1:…"></textarea>
     <button id="bCode" style="width:100%">📥 Importer le code collé</button>
+    <button id="bSync" style="width:100%;margin-top:6px">☁ Synchro Drive</button>
     <button id="bOut" style="width:100%;margin-top:6px">☁ Déconnecter Google Drive de cet appareil</button>
     <div class="lab" style="padding-right:0;margin-top:6px">💾 Secours : tout le carnet et tes défis dans un fichier (les prises audio, elles, sont copiées sur Drive)</div>
     <button id="bBak" style="width:100%">⬇ Télécharger une sauvegarde</button>
