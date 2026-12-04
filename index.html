@@ -1265,9 +1265,12 @@ function liveTick(ix,pos,tot){if(!liveOn)return;if(ix!==lvIx){liveRender()}
 async function liveOpen(){liveOn=true;lvSel=sel>=0?sel:0;let e=$('live');
   if(!e){e=document.createElement('div');e.id='live';e.setAttribute('role','dialog');e.setAttribute('aria-label','Jam en cours');document.body.appendChild(e);e.addEventListener('click',liveClick)}
   e.classList.remove('hide');document.body.classList.add('lv');liveRender();wake(true);
+  if(!(history.state&&history.state.live))try{history.pushState({live:1},'')}catch(x){}
   try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(x){}}
-function liveClose(){liveOn=false;const e=$('live');if(e)e.classList.add('hide');document.body.classList.remove('lv');if(!play)wake(false);
+function liveClose(fromBack){if(!fromBack&&history.state&&history.state.live)try{history.back()}catch(x){}liveOn=false;const e=$('live');if(e)e.classList.add('hide');document.body.classList.remove('lv');if(!play)wake(false);
   try{screen.orientation.unlock()}catch(x){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});renderJam()}
+/* geste retour Android : ferme l'écran Live au lieu de quitter l'appli */
+window.addEventListener('popstate',()=>{if(liveOn)liveClose(true)});
 function liveClick(ev){const b=ev.target.closest('button');if(!b)return;const a=b.dataset.l,sq=S.seq,i=play&&playIdx>=0?playIdx:Math.min(lvSel,sq.length-1);
   if(a==='play'){play?stop():start()}
   else if(a==='out'){liveClose();save();return}
