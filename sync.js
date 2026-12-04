@@ -4,7 +4,7 @@
 (()=>{
 const CLIENT_ID='1040691315040-q8a60k0fklu06t7sv3tnd8nrfv7gag3q.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.appdata';
-const FILE='poche-data.json',COLS=['ideas','defis'],TK='poche-drive-token',ON='poche-drive-on',LAST='poche-drive-last';
+const FILE='poche-data.json',COLS=['ideas','defis'],TK='poche-drive-token',ON='poche-drive-on',LAST='poche-drive-last',AUP='poche-drive-audio',ADEL='poche-drive-audio-del';
 const API='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let tokenClient=null,busy=false,again=false,timer=null,state='';
@@ -54,10 +54,40 @@ async function sync(){
     else{const b='poche'+Date.now(),meta=JSON.stringify({name:FILE,parents:['appDataFolder'],mimeType:'application/json'});
       await api(`${UP}?uploadType=multipart`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
         body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`})}
+    await syncAudio();
     ls.set(LAST,String(Date.now()));show('ok');
   }catch(e){show(e.auth?'auth':navigator.onLine?'err':'offline')}
   finally{busy=false;if(again){again=false;soon()}}
 }
+/* prises audio : un fichier Drive par prise (take-<id>), envoyé une fois, téléchargé seulement quand on l'écoute */
+const jget=k=>{try{return JSON.parse(ls.get(k)||'null')}catch(e){return null}};
+async function remoteTakes(){const out={};let pt='';
+  do{const r=await (await api(`${API}?spaces=appDataFolder&q=${encodeURIComponent("name contains 'take-'")}&fields=nextPageToken,files(id,name)&pageSize=1000${pt?'&pageToken='+pt:''}`)).json();
+    (r.files||[]).forEach(f=>out[f.name.slice(5)]=f.id);pt=r.nextPageToken||''}while(pt);return out}
+async function syncAudio(){
+  const A=window.PocheAssets;if(!A)return;
+  const up=jget(AUP)||{},dels=jget(ADEL)||[],local=await A.ids();
+  if(!dels.length&&local.every(id=>up[id]))return;
+  const remote=await remoteTakes();
+  for(const id of dels.slice()){if(remote[id])await api(`${API}/${remote[id]}`,{method:'DELETE'}).catch(()=>{});
+    delete up[id];dels.splice(dels.indexOf(id),1);ls.set(ADEL,JSON.stringify(dels))}
+  for(const id of local){if(up[id])continue;
+    if(remote[id]){up[id]=remote[id];continue}
+    const blob=await A.get(id);if(!blob)continue;show('busy');
+    const b='poche'+Date.now(),meta=JSON.stringify({name:'take-'+id,parents:['appDataFolder'],mimeType:blob.type||'application/octet-stream'});
+    const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${blob.type||'application/octet-stream'}\r\n\r\n`,blob,`\r\n--${b}--`]);
+    const r=await (await api(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
+    up[id]=r.id;ls.set(AUP,JSON.stringify(up))}
+  ls.set(AUP,JSON.stringify(up));
+}
+async function fetchAudio(id){
+  if(!token()||!navigator.onLine)return null;
+  const up=jget(AUP)||{};let fid=up[id];
+  if(!fid){const r=await (await api(`${API}?spaces=appDataFolder&q=${encodeURIComponent(`name='take-${id}'`)}&fields=files(id)`)).json();fid=r.files&&r.files[0]&&r.files[0].id}
+  if(!fid)return null;
+  const blob=await (await api(`${API}/${fid}?alt=media`)).blob();up[id]=fid;ls.set(AUP,JSON.stringify(up));return blob;
+}
+function audioDeleted(id){if(!ls.get(ON))return;const d=jget(ADEL)||[];if(!d.includes(id)){d.push(id);ls.set(ADEL,JSON.stringify(d))}soon()}
 function soon(ms=2500){clearTimeout(timer);timer=setTimeout(sync,ms)}
 function ago(){const l=+ls.get(LAST);if(!l)return '';const m=Math.round((Date.now()-l)/6e4);return m<1?'à l\'instant':m<60?'il y a '+m+' min':'il y a '+Math.round(m/60)+' h'}
 const TXT={off:'☁ Synchro Drive : se connecter à Google',auth:'↻ Synchro en pause : toucher pour reconnecter',offline:'◌ Hors ligne : synchro au retour du réseau',
@@ -71,10 +101,10 @@ function tap(){
   if(!tokenClient){show('wait');prepare().then(()=>show('ready')).catch(()=>show('err'));return}
   login().then(sync,()=>show(ls.get(ON)?'auth':'off'));
 }
-function logout(){const t=token();ls.set(TK,null);ls.set(ON,null);ls.set(LAST,null);
+function logout(){const t=token();ls.set(TK,null);ls.set(ON,null);ls.set(LAST,null);ls.set(AUP,null);ls.set(ADEL,null);
   if(t&&window.google&&google.accounts)try{google.accounts.oauth2.revoke(t)}catch(e){}show('off')}
 
-window.PocheSync={sync,tap,logout,changed:()=>{if(ls.get(ON))soon()}};
+window.PocheSync={sync,tap,logout,fetchAudio,audioDeleted,changed:()=>{if(ls.get(ON))soon()}};
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('bSync');if(b)b.onclick=tap;show(ls.get(ON)?(token()?'ok':'auth'):'off');sync();if(navigator.onLine)prepare().catch(()=>{})});
 window.addEventListener('online',()=>{soon(500);prepare().catch(()=>{})});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')soon(500)});
