@@ -125,6 +125,25 @@ ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
 #jam[data-t="grille"] .actions[data-t="grille"],#jam[data-t="grille"] .chk[data-t="grille"]{display:grid}
 .hd{cursor:default}
 .opk{display:block;width:100%;height:auto;margin-top:6px}.opsum{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--deep);font:600 15px var(--mono)}
+.lv{overflow:hidden}.lv .masc-dock{display:none}
+#live{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px;padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));overflow:auto}
+#live .lvl{display:flex;flex-direction:column;gap:6px;min-width:0}
+#live .lvtop{display:flex;align-items:baseline;gap:18px}
+#live .lvch{font:700 clamp(56px,16vh,120px)/1 var(--mono);color:var(--cy)}
+#live .lvnext{font:700 clamp(24px,7vh,44px)/1 var(--mono);color:var(--dim);border:2px solid transparent;border-radius:10px;padding:2px 8px}
+#live .lvnext.warn{color:var(--ink);border-color:var(--ink);animation:lvwarn .5s steps(2) infinite}
+@keyframes lvwarn{50%{border-style:dashed;opacity:.55}}
+#live .lvbeat{display:flex;gap:16px;align-items:baseline;font:600 20px var(--mono)}#live #lvDots{font-size:28px;letter-spacing:2px}#live #lvTour{color:var(--dim);font-size:16px}
+#live .lvmid{display:flex;gap:12px;align-items:flex-start;min-height:0}
+#live .lvpos{flex:0 0 auto;width:min(44%,300px);background:var(--card);border-radius:12px;padding:6px}#live .lvpos svg{width:100%;height:auto;max-height:42vh}
+#live .lvtiles{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;flex:1}#live .lvtiles button{min-height:48px;font:700 18px var(--mono);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 10px}#live .lvtiles small{font:400 12px var(--mono);color:var(--dim)}
+#live .lvtiles .tg[aria-pressed="true"] small{color:inherit}
+#live .lvst{display:flex;flex-wrap:wrap;gap:4px}#live .lvst .pill{font-size:13px;padding:2px 8px}#live .lvst .pill.full{font-size:14px}#live .lvnx{font-size:14px;color:var(--dim);margin-top:2px}#live .lvnx b{color:var(--ink)}
+#live .lvr{display:flex;flex-direction:column;gap:8px}#live .lvr .primary{min-height:64px}
+#live .lvrow{display:grid;grid-template-columns:52px 1fr 52px;gap:6px;align-items:center}#live .lvrow .val{text-align:center;font:700 22px var(--mono)}#live .lvrow .tg{grid-column:span 1}
+#live .lvrow:has(.tg){grid-template-columns:1fr 1fr}
+@media (orientation:portrait){#live{grid-template-columns:1fr}}
+nav button{padding:0 6px;font-size:15px;white-space:nowrap}
 .fpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.fpick .tg{min-height:44px;font-weight:600;flex:1 0 auto}
 .ipick{display:grid;gap:10px;margin-top:8px}
 .ipick .tg{display:flex;align-items:center;gap:12px;min-height:72px;font-size:20px;text-align:left;padding:0 16px}
@@ -192,7 +211,7 @@ ol.plan{margin:4px 0 0;padding-left:22px}ol.plan li{margin:2px 0}
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(30,30,30,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1.1fr 1fr 1fr;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(30,30,30,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
 nav button{min-height:52px;font-weight:600}
 nav .sel{background:var(--ink);color:var(--bg)}
 nav .np{background:var(--cy);color:var(--on-ac);border-color:var(--cy);font-weight:700}
@@ -210,6 +229,7 @@ nav .np.stop{background:var(--bg);color:var(--ink)!important;border:2px solid va
 <nav>
   <button id="nT" class="sel">🎛 Jam</button>
   <button id="nP" class="np" aria-label="Lancer ou arrêter la boucle">▶ Boucle</button>
+  <button id="nL" aria-label="Jam en cours, plein écran">🎸 Live</button>
   <button id="nC">💾 Carnet <span id="cnt"></span></button>
 </nav>
 <div id="sheet" class="sheet hide">
@@ -382,6 +402,7 @@ S.open=S.open||{};if(S.open.rec===undefined)S.open.rec=true;
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
 const G=()=>GENRES[S.g]||GENRES[0];
 let sel=-1,fsel=-1,sug=null,stTxt='',wakeTxt='';
+let liveOn=false,lvSel=0,lvInst=null,lvIx=-1,tours=0;
 
 function lockBtn(k){return `<button class="lock" data-a="lock" data-k="${k}" aria-pressed="${!!S.lock[k]}">${S.lock[k]?'🔒 gardé':'🔓'}</button>`}
 const sh=k=>'',JT={genre:'grille',bpm:'grille',key:'grille',prog:'grille',jsur:'grille',loop:'loop',rec:'rec',cons:'cons'};
@@ -430,6 +451,7 @@ function renderJam(){
   }
   h+=`<div class="row"><button data-a="reset" style="flex:1">↺ Réinitialiser les accords</button></div>`+lockBtn('prog')+`</section>
   <section data-t="${JT.loop}" class="cell">${hd('loop','Boucle',play?'▶ en cours':TIMBRES[S.timbre]+(S.drums?' · rythme':'')+(S.metro?' · métronome':''))}
+   <button class="primary" data-a="live" style="margin-top:8px">🎸 Jam en cours · plein écran</button>
    <button class="primary${play?' stop':''}" data-a="play" style="margin-top:8px">${play?'■ Stop':'▶ Jouer la boucle'}</button>
    <div id="st" aria-live="polite">${esc(stTxt)}</div>
    <select id="sTb" aria-label="Timbre">${Object.keys(TIMBRES).map(k=>`<option value="${k}"${k===S.timbre?' selected':''}>Timbre : ${TIMBRES[k]}${k===g.tb?' (défaut '+esc(g.n)+')':''}</option>`).join('')}</select>
@@ -448,6 +470,7 @@ function renderJam(){
   const np=$('nP');np.textContent=play?'■ Stop':'▶ Boucle';np.classList.toggle('stop',play);
   renderInst();
   if(playIdx>=0)mark(playIdx);
+  if(liveOn)liveRender();
 }
 
 /* défis */
@@ -651,7 +674,7 @@ async function wake(on){
 }
 document.addEventListener('visibilitychange',()=>{if(play&&document.visibilityState==='visible')wake(true)});
 function start(){
-  if(!audio())return;play=true;nextT=ac.currentTime+.12;countIn=S.count?16:0;step=0;ci=0;left=0;loop0=nextT+countIn*sd();
+  if(!audio())return;play=true;nextT=ac.currentTime+.12;countIn=S.count?16:0;step=0;ci=0;left=0;tours=0;loop0=nextT+countIn*sd();
   timer=setInterval(tick,25);renderJam();wake(true);
 }
 function stop(){const r=rec&&rec.sync;if(tkSrc){try{tkSrc.stop()}catch(e){}tkSrc=null}play=false;clearInterval(timer);cut();mark(-1);status('');wake(false);renderJam();if(r)recStop()}
@@ -660,12 +683,13 @@ function sched(t){
   const at=f=>setTimeout(f,Math.max(0,(t-ac.currentTime)*1000));
   if(countIn>0){if(countIn%4===0){hit(t,countIn===16?'C':'c');const n=countIn/4;at(()=>status('◌ Décompte · '+n))}countIn--;return}
   const sq=S.seq;
-  if(left<=0){ci%=sq.length;const c=sq[ci],steps=Math.max(1,Math.round(c.len*16));curCh=chord(S.key,S.mode,c);
+  if(left<=0){ci%=sq.length;if(ci===0)tours++;const c=sq[ci],steps=Math.max(1,Math.round(c.len*16));curCh=chord(S.key,S.mode,c);
     playChord(curCh,t,steps*sd()*.97,S.timbre);left=steps;const i=ci,nm=curCh.name;at(()=>{mark(i);status('▶ Accord '+(i+1)+'/'+sq.length+' · '+nm+(S.half?' · ½ tempo':''))});ci++}
   else if(S.timbre==='pluck'&&step%4===0)playChord(curCh,t,sd()*3,'pluck');
   const b=step%16;
   if(S.metro&&b%4===0)hit(t,b===0?'C':'c');
   if(S.drums){const p=PAT[G().p];if(p.k[b]==='x')hit(t,'k');if(p.s[b]==='x')hit(t,'s');if(p.h[b]==='x')hit(t,'h')}
+  if(liveOn){const ix=(ci-1+sq.length)%sq.length,tot=Math.max(1,Math.round(sq[ix].len*16)),pos=tot-left;at(()=>liveTick(ix,pos,tot))}
   left--;step++;
 }
 function tonic(){if(play||!audio())return;playChord(chord(S.key,S.mode,{d:0,s7:false}),ac.currentTime+.02,1.1,S.timbre)}
@@ -715,6 +739,7 @@ $('jam').addEventListener('click',e=>{
     S.mode=e.m;S.seq=ubSeq(e);sel=-1;toast('↺ '+e.n+' chargée dans le jam')}
   else if(a==='mvol')S.mvol=clamp(Math.round(((S.mvol??.3)+ +b.dataset.v*.1)*10)/10,0,1);
   else if(a==='jt'){jtab(b.dataset.v);return}
+  else if(a==='live'){liveOpen();return}
   else if(a==='fold'){S.open=S.open||{};S.open[b.dataset.s]=!S.open[b.dataset.s]}
   else if(a==='inst'){const k=b.dataset.k;S.inst[k]=!S.inst[k];if(S.cons&&!curCons())newCons()}
   else if(a==='cno')S.cons='';
@@ -1199,6 +1224,60 @@ dl=window.PocheDL;as=window.PocheAssets||null;db=window.PocheStore;ddb=db.collec
 ddb.onSnapshot(s=>setMy(s.docs.map(d=>Object.assign({id:d.id},d.data()))));
 db.collection('ideas').onSnapshot(s=>{ideas=s.docs.map(d=>Object.assign({id:d.id},d.data()));list()});
 list();renderJam();
+/* Jam en cours : écran paysage plein écran, lit la même boucle (aucun changement du moteur audio) */
+const LENS=[.5,1,2,3,4];
+function lvInstList(){return ['uku','op1','vln'].filter(k=>S.inst[k])}
+function lvPos(ch,c){const k=lvInst&&S.inst[lvInst]?lvInst:lvInstList()[0];lvInst=k||null;
+  if(k==='uku')return `<div class="lvpos uku">${ukuSvg(ukuShape(ch,c))}</div>`;
+  if(k==='op1')return `<div class="lvpos">${op1Svg(ch.midi)}</div>`;
+  if(k==='vln')return `<div class="lvpos"><div class="pills">${[...new Set(ch.midi.map(m=>m%12))].map(p=>`<span class="pill full">● ${FR[p]}</span>`).join('')}</div></div>`;
+  return '<p class="legend">Choisis un instrument dans 🎻 Instruments.</p>'}
+function lvStruct(){const st=OPSTR[G().p];if(!st)return '';const bars=Math.floor(step/16);let acc=0,cur=-1;
+  st.s.forEach(([n,b],j)=>{if(cur<0&&bars<acc+b)cur=j;if(cur<0)acc+=b});
+  const nx=cur>=0?acc+st.s[cur][1]-bars:0;
+  return `<div class="lvst">${st.s.map(([n,b],j)=>`<span class="pill${j===cur?' full':''}">${j===cur?'▶ ':j<cur||cur<0?'✓ ':''}${esc(n)} ${b}</span>`).join('')}</div>
+   <div class="lvnx">${!play?'Structure type · '+esc(st.t):cur<0?'✓ Structure terminée':cur<st.s.length-1?`dans ${nx} mes. : <b>${esc(st.s[cur+1][0])}</b>`:`fin dans ${nx} mes.`}</div>`}
+function liveRender(){const e=$('live');if(!e||!liveOn)return;
+  const sq=S.seq,i=play&&playIdx>=0?playIdx:Math.min(lvSel,sq.length-1),c=sq[i],ch=chord(S.key,S.mode,c),n=(i+1)%sq.length,nc=chord(S.key,S.mode,sq[n]);lvIx=i;
+  const L=lvInstList();
+  e.innerHTML=`<div class="lvl">
+    <div class="lvtop"><div class="lvch">${esc(ch.name)}</div><div class="lvnext" id="lvNext">→ ${esc(nc.name)}</div></div>
+    <div class="lvbeat"><span id="lvDots">${'○ '.repeat(4)}</span><span id="lvBar">${lenTxt2(c.len)}</span><span id="lvTour">${play?'':'■ à l\'arrêt'}</span></div>
+    <div class="lvmid">${lvPos(ch,c)}<div class="lvtiles">${sq.map((x,j)=>`<button class="tg" data-l="sel" data-i="${j}" aria-pressed="${j===i}">${j===i?(play?'▶ ':'● '):''}${esc(chord(S.key,S.mode,x).name)}<small>${lenTxt2(x.len)}</small></button>`).join('')}
+      ${L.length>1?`<button data-l="inst">${L.map(k=>k===lvInst?'['+IEMO[k]+']':IEMO[k]).join(' ')}</button>`:''}</div></div>
+    <div id="lvSt">${lvStruct()}</div></div>
+   <div class="lvr">
+    <button class="primary${play?' stop':''}" data-l="play">${play?'■ Stop':'▶ Jouer'}</button>
+    <div class="lvrow"><button data-l="bpm" data-v="-1" aria-label="Tempo moins 1">−</button><div class="val">♩ ${S.bpm}</div><button data-l="bpm" data-v="1" aria-label="Tempo plus 1">＋</button></div>
+    <div class="lvrow"><button class="tg" data-l="metro" aria-pressed="${S.metro}">${S.metro?'☑':'☐'} Métro</button><button class="tg" data-l="drums" aria-pressed="${S.drums}">${S.drums?'☑':'☐'} Rythme</button></div>
+    <div class="lab" style="padding:0">Mesures de ${esc(ch.name)}</div>
+    <div class="lvrow"><button data-l="len" data-v="-1" ${c.len<=.5?'disabled':''} aria-label="Retirer une mesure">−</button><div class="val">${c.len===.5?'½':c.len}</div><button data-l="len" data-v="1" ${c.len>=4?'disabled':''} aria-label="Ajouter une mesure">＋</button></div>
+    <button data-l="out">✕ Sortir</button></div>`}
+const lenTxt2=l=>(l===.5?'½':l)+' mes.';
+function liveTick(ix,pos,tot){if(!liveOn)return;if(ix!==lvIx){liveRender()}
+  const beat=Math.floor((pos%16)/4),bar=Math.floor(pos/16)+1,nb=Math.max(1,Math.ceil(tot/16)),last=pos>=tot-Math.min(16,tot);
+  const d=$('lvDots');if(d)d.textContent=[0,1,2,3].map(j=>j<=beat?'●':'○').join(' ');
+  const b=$('lvBar');if(b)b.textContent='mes. '+bar+'/'+nb;
+  const t=$('lvTour');if(t){const s=Math.max(0,Math.round(step*sd()));t.textContent='Tour '+tours+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+  const nx=$('lvNext');if(nx){nx.classList.toggle('warn',last);nx.textContent=(last?'↻ ':'→ ')+chord(S.key,S.mode,S.seq[(ix+1)%S.seq.length]).name}
+  if(pos%16===0){const st=$('lvSt');if(st)st.innerHTML=lvStruct()}}
+async function liveOpen(){liveOn=true;lvSel=sel>=0?sel:0;let e=$('live');
+  if(!e){e=document.createElement('div');e.id='live';e.setAttribute('role','dialog');e.setAttribute('aria-label','Jam en cours');document.body.appendChild(e);e.addEventListener('click',liveClick)}
+  e.classList.remove('hide');document.body.classList.add('lv');liveRender();wake(true);
+  try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(x){}}
+function liveClose(){liveOn=false;const e=$('live');if(e)e.classList.add('hide');document.body.classList.remove('lv');if(!play)wake(false);
+  try{screen.orientation.unlock()}catch(x){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});renderJam()}
+function liveClick(ev){const b=ev.target.closest('button');if(!b)return;const a=b.dataset.l,sq=S.seq,i=play&&playIdx>=0?playIdx:Math.min(lvSel,sq.length-1);
+  if(a==='play'){play?stop():start()}
+  else if(a==='out'){liveClose();save();return}
+  else if(a==='bpm')S.bpm=clamp(S.bpm+ +b.dataset.v,40,220);
+  else if(a==='metro')S.metro=!S.metro;
+  else if(a==='drums')S.drums=!S.drums;
+  else if(a==='len'){const k=LENS.indexOf(sq[i].len),j=clamp((k<0?1:k)+ +b.dataset.v,0,LENS.length-1);sq[i].len=LENS[j]}
+  else if(a==='sel'){lvSel=+b.dataset.i;if(!play)listen(lvSel)}
+  else if(a==='inst'){const L=lvInstList();lvInst=L[(L.indexOf(lvInst)+1)%L.length]}
+  save();liveRender()}
+$('nL').onclick=liveOpen;
 }
 </script>
 <script>window.MASCOTTE_GENRE=()=>document.documentElement.dataset.genre;</script>
